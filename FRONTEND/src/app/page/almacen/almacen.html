@@ -34,6 +34,8 @@
         @if (vistaActual === 'listado') {
             @if (subTabActiva === 'requerimientos') {
                 <button class="primary-action" (click)="mostrarFormulario()">Atender requerimiento</button>
+            } @else if (subTabActiva === 'movimientos') {
+                <button class="primary-action" (click)="mostrarFormularioMovimiento()">Ingresar movimiento</button>
             }
         } @else {
             <button class="btn-outline" (click)="mostrarListado()">Volver al listado</button>
@@ -58,7 +60,7 @@
     <div class="sub-tabs-container d-flex gap-2">
         <button [class.sub-tab-active]="subTabActiva === 'requerimientos'" [class.sub-tab]="subTabActiva !== 'requerimientos'" (click)="cambiarSubTab('requerimientos')">Requerimientos</button>
         <button [class.sub-tab-active]="subTabActiva === 'inventario'" [class.sub-tab]="subTabActiva !== 'inventario'" (click)="cambiarSubTab('inventario')">Inventario</button>
-        <button [class.sub-tab-active]="subTabActiva === 'ingresos'" [class.sub-tab]="subTabActiva !== 'ingresos'" (click)="cambiarSubTab('ingresos')">Ingresos de material</button>
+        <button [class.sub-tab-active]="subTabActiva === 'movimientos'" [class.sub-tab]="subTabActiva !== 'movimientos'" (click)="cambiarSubTab('movimientos')">Movimiento de material</button>
     </div>
 
     <!-- ========================================== -->
@@ -71,25 +73,27 @@
                 <div class="stat-card">
                     <h3 class="stat-title">
                         {{ subTabActiva === 'requerimientos' ? 'Total de requerimientos' : 
-                           (subTabActiva === 'inventario' ? 'Total de inventario' : 'Total de ingresos') }}
+                           (subTabActiva === 'inventario' ? 'Total de inventario' : 'Total de movimientos') }}
                     </h3>
-                    <p class="stat-value">0</p>
+                    <p class="stat-value">{{ totalRegistrosActuales }}</p>
                 </div>
-                <div class="stat-card">
-                    <h3 class="stat-title">En proceso</h3>
-                    <p class="stat-value">0</p>
-                </div>
-                <div class="stat-card">
-                    <h3 class="stat-title">Completados</h3>
-                    <p class="stat-value">0</p>
-                </div>
+                @if (subTabActiva !== 'inventario') {
+                    <div class="stat-card">
+                        <h3 class="stat-title">En proceso</h3>
+                        <p class="stat-value">0</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3 class="stat-title">Completados</h3>
+                        <p class="stat-value">0</p>
+                    </div>
+                }
             </div>
 
             <!-- Sección de Tabla -->
             <div class="data-section">
                 <div class="data-header">
                     <h3>{{ subTabActiva === 'requerimientos' ? 'Requerimientos' : 
-                             (subTabActiva === 'inventario' ? 'Inventario de repuestos' : 'Ingresos de material') }}</h3>
+                             (subTabActiva === 'inventario' ? 'Inventario de repuestos' : 'Movimiento de material') }}</h3>
                     <div class="data-filters">
                         <input type="text" placeholder="Buscar código, equipo o seguimiento...">
                         <select>
@@ -99,31 +103,37 @@
                 </div>
 
                 <div class="data-table-wrapper">
-                    <table class="data-table">
+                    <table class="data-table" [class.inventory-table]="subTabActiva === 'inventario'" [class.requirements-table]="subTabActiva === 'requerimientos'" [class.movements-table]="subTabActiva === 'movimientos'">
                         <thead>
                             @if (subTabActiva === 'requerimientos') {
                                 <tr>
-                                    <th>CÓDIGO</th>
-                                    <th>ORDEN DE SERVICIO</th>
-                                    <th>REPUESTO REQUERIDO</th>
-                                    <th>ESTADO</th>
-                                    <th>ACCIONES</th>
+                                    <th>id_requerimiento</th>
+                                    <th>id_orden_servicio</th>
+                                    <th>id_usuario_solicita</th>
+                                    <th>codigo_requerimiento</th>
+                                    <th>fecha_solicitud</th>
+                                    <th>prioridad</th>
+                                    <th>estado</th>
                                 </tr>
                             } @else if (subTabActiva === 'inventario') {
                                 <tr>
-                                    <th>CÓDIGO</th>
-                                    <th>NOMBRE DEL REPUESTO</th>
-                                    <th>STOCK ACTUAL</th>
-                                    <th>ESTADO</th>
-                                    <th>ACCIONES</th>
+                                    <th>id_material</th>
+                                    <th>codigo</th>
+                                    <th>nombre</th>
+                                    <th>tipo</th>
+                                    <th>unidad_medida</th>
+                                    <th>stock</th>
+                                    <th>stock_minimo</th>
                                 </tr>
                             } @else {
                                 <tr>
-                                    <th>CÓDIGO</th>
-                                    <th>PROVEEDOR / MATERIAL</th>
+                                    <th>ID MOVIMIENTO</th>
+                                    <th>ID MATERIAL</th>
+                                    <th>ID USUARIO</th>
+                                    <th>TIPO MOVIMIENTO</th>
                                     <th>CANTIDAD</th>
-                                    <th>ESTADO</th>
-                                    <th>ACCIONES</th>
+                                    <th>FECHA HORA</th>
+                                    <th>JUSTIFICACION</th>
                                 </tr>
                             }
                         </thead>
@@ -131,34 +141,41 @@
                           @if (subTabActiva === 'requerimientos') {
                             @for (r of requerimientosServidor; track r.idRequerimiento) {
                               <tr>
-                                <td>{{ r.codigoRequerimiento }}</td><td>#{{ r.idOrdenServicio }}</td><td>#{{ r.idRequerimiento }}</td><td>{{ r.estado }}</td>
-                                <td><button type="button" class="btn-outline" (click)="atenderDesdeFila(r)">Atender</button></td>
+                                <td>{{ r.idRequerimiento }}</td><td>{{ r.idOrdenServicio }}</td><td>{{ r.idUsuarioSolicita }}</td><td>{{ r.codigoRequerimiento }}</td><td>{{ r.fechaSolicitud }}</td><td>{{ r.prioridad }}</td><td>{{ r.estado }}</td>
                               </tr>
-                            } @empty { <tr><td colspan="5">No hay requerimientos.</td></tr> }
+                            } @empty { <tr><td colspan="7">No hay requerimientos.</td></tr> }
                           } @else if (subTabActiva === 'inventario') {
                             @for (m of materialesServidor; track m.idMaterial) {
                               <tr>
-                                <td>{{ m.codigo }}</td><td>{{ m.nombre }}</td><td>{{ stockPorMaterial[m.idMaterial] ?? '…' }} {{ m.unidadMedida }}</td><td>{{ (stockPorMaterial[m.idMaterial] ?? 0) <= m.stockMinimo ? 'Bajo' : 'Disponible' }}</td>
-                                <td><button type="button" class="btn-outline" (click)="actualizarStock(m.idMaterial)">Actualizar stock</button></td>
+                                <td>{{ m.idMaterial }}</td>
+                                <td>{{ m.codigo }}</td>
+                                <td>{{ m.nombre }}</td>
+                                <td>{{ m.tipo }}</td>
+                                <td>{{ m.unidadMedida }}</td>
+                                <td>{{ stockActualPorMaterial[m.idMaterial] ?? '…' }}</td>
+                                <td>{{ m.stockMinimo }}</td>
                               </tr>
-                            } @empty { <tr><td colspan="5">No hay materiales.</td></tr> }
+                            } @empty { <tr><td colspan="7">No hay materiales.</td></tr> }
                           } @else {
                             @for (m of movimientosServidor; track m.idMovimiento) {
-                              <tr><td>#{{ m.idMovimiento }}</td><td>Material #{{ m.idMaterial }}</td><td>{{ m.cantidad }}</td><td>{{ m.tipoMovimiento }}</td><td>{{ m.fechaHora }}</td></tr>
-                            } @empty { <tr><td colspan="5">No hay movimientos de inventario.</td></tr> }
+                              <tr>
+                                <td>{{ m.idMovimiento }}</td>
+                                <td>{{ m.idMaterial }}</td>
+                                <td>{{ m.idUsuario }}</td>
+                                <td>{{ m.tipoMovimiento }}</td>
+                                <td>{{ m.cantidad }}</td>
+                                <td>{{ m.fechaHora }}</td>
+                                <td>{{ m.justificacion }}</td>
+                              </tr>
+                            } @empty { <tr><td colspan="7">No hay movimientos de material.</td></tr> }
                           }
                         </tbody>
                     </table>
                 </div>
 
-                <!-- Estado vacío visual de la tabla -->
-                <div class="text-center py-5">
-                    <div class="text-white fw-bold mb-1" style="font-size: 1.1rem;">Todo listo para comenzar</div>
-                    <div class="text-subtitle-light" style="font-size: 0.85rem;">Registra la información para iniciar el proceso de esta área.</div>
-                </div>
-
                 <div class="data-footer">
-                    0 de 0 registros · Información compartida localmente
+                    {{ totalRegistrosActuales }} de {{ totalRegistrosActuales }}
+                    registros · Datos consultados desde la base de datos
                 </div>
             </div>
         </div>
@@ -196,6 +213,79 @@
                 <div class="d-flex justify-content-end gap-3 mt-4 pt-3 border-top border-dark-custom">
                     <button type="button" class="btn-outline" (click)="mostrarListado()">Cancelar</button>
                         <button type="button" class="primary-action" [disabled]="guardando" (click)="guardarItem()">Atender requerimiento</button>
+                </div>
+            </form>
+        </div>
+    }
+
+    @else if (vistaActual === 'formularioMovimiento') {
+        <div class="vista-formulario fade-in data-section p-4">
+            <h3 class="mb-3 text-white fw-bold">Ingresar movimiento de material</h3>
+            <p class="text-subtitle-light mb-4">Completa los datos del movimiento. El ID, usuario y fecha se asignan automáticamente.</p>
+
+            <form class="mt-2" [formGroup]="movimientoForm">
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="custom-label">id_movimiento</label>
+                        <input type="text" class="form-control dark-input" value="Se genera al guardar" readonly>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="custom-label">id_material *</label>
+                        <select class="form-control dark-input" formControlName="idMaterial">
+                            <option value="">Selecciona un material</option>
+                            @for (material of materialesServidor; track material.idMaterial) {
+                                <option [value]="material.idMaterial">{{ material.idMaterial }} - {{ material.codigo }} - {{ material.nombre }}</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="custom-label">id_usuario</label>
+                        <input type="text" class="form-control dark-input" value="Usuario autenticado" readonly>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="custom-label">id_detalle_atencion</label>
+                        <input type="number" min="1" step="1" class="form-control dark-input" formControlName="idDetalleAtencion" placeholder="Opcional">
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="custom-label">id_detalle_compra</label>
+                        <input type="number" min="1" step="1" class="form-control dark-input" formControlName="idDetalleCompra" placeholder="Opcional">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="custom-label">tipo_movimiento *</label>
+                        <select class="form-control dark-input" formControlName="tipoMovimiento">
+                            <option value="INGRESO">INGRESO</option>
+                            <option value="SALIDA">SALIDA</option>
+                            <option value="AJUSTE">AJUSTE</option>
+                        </select>
+                    </div>
+                </div>
+                <p class="text-subtitle-light mb-3">Vincula solo una referencia: detalle de atención para SALIDA o detalle de compra para INGRESO. AJUSTE no requiere IDs de detalle.</p>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="custom-label">cantidad *</label>
+                        <input type="number" step="0.01" class="form-control dark-input" formControlName="cantidad" placeholder="Ej. 1.00">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="custom-label">fecha_hora</label>
+                        <input type="text" class="form-control dark-input" value="Se registra al guardar" readonly>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="custom-label">justificacion *</label>
+                    <textarea rows="3" class="form-control dark-input" formControlName="justificacion" placeholder="Motivo del movimiento"></textarea>
+                </div>
+
+                <div class="d-flex justify-content-end gap-3 mt-4 pt-3 border-top border-dark-custom">
+                    <button type="button" class="btn-outline" (click)="mostrarListado()">Cancelar</button>
+                    <button type="button" class="primary-action" [disabled]="guardando" (click)="guardarMovimiento()">Guardar movimiento</button>
                 </div>
             </form>
         </div>

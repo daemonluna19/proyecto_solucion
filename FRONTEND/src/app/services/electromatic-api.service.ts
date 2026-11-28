@@ -4,7 +4,12 @@ import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 
 export interface OrdenServicioApi { idOrdenServicio?: number; idCliente: number; idEquipo: number; condicionFisica?: string; danosVisibles?: string; accesorios?: string; codigoSeguimiento?: string; idEstadoOrden?: number; fechaRecepcion?: string; }
+export interface MaterialApi { idMaterial: number; codigo: string; nombre: string; tipo: string; unidadMedida: string; stockMinimo: number; }
+export interface StockMaterialApi { idMaterial: number; stockActual: number; }
 export interface MovimientoInventarioApi { idMaterial: number; tipoMovimiento: 'INGRESO'|'SALIDA'|'AJUSTE'; cantidad: number; justificacion: string; idDetalleAtencion?: number; idDetalleCompra?: number; }
+export interface MovimientoInventarioRegistroApi { idMovimiento: number; idMaterial: number; idUsuario: number; tipoMovimiento: 'INGRESO'|'SALIDA'|'AJUSTE'; cantidad: number; fechaHora: string; justificacion: string | null; }
+export interface CrearMaterialResponseApi { material: MaterialApi; movimiento: MovimientoInventarioRegistroApi; stockActual: number; }
+export interface RequerimientoRepuestoApi { idRequerimiento: number; idOrdenServicio: number; idUsuarioSolicita: number; codigoRequerimiento: string; fechaSolicitud: string; prioridad: string; estado: string; }
 export interface EvaluacionCalidadApi { idOrdenServicio: number; idChecklist: number; resultado: 'APROBADA'|'RECHAZADA'; motivoRechazo?: string; observaciones?: string; criterios: { idCriterio: number; resultado: 'CUMPLE'|'NO_CUMPLE'|'NO_APLICA'; observaciones?: string }[]; }
 
 @Injectable({ providedIn: 'root' })
@@ -33,11 +38,12 @@ export class ElectromaticApiService {
   crearRequerimiento(datos: unknown) { return this.http.post(`${this.api}/tecnico/requerimientos`, datos); }
   requerimientos() { return this.http.get(`${this.api}/tecnico/requerimientos`); }
 
-  materiales() { return this.http.get(`${this.api}/almacen/materiales`); }
-  stockMaterial(id: number) { return this.http.get(`${this.api}/almacen/materiales/${id}/stock`); }
-  registrarMovimiento(datos: MovimientoInventarioApi) { return this.http.post(`${this.api}/almacen/movimientos`, datos); }
-  movimientos() { return this.http.get(`${this.api}/almacen/movimientos`); }
-  requerimientosAlmacen() { return this.http.get(`${this.api}/almacen/requerimientos`); }
+  materiales() { return this.http.get<MaterialApi[]>(`${this.api}/almacen/materiales`); }
+  crearMaterial(datos: unknown) { return this.http.post<CrearMaterialResponseApi>(`${this.api}/almacen/materiales`, datos); }
+  stockMaterial(id: number) { return this.http.get<StockMaterialApi>(`${this.api}/almacen/materiales/${id}/stock`); }
+  registrarMovimiento(datos: MovimientoInventarioApi) { return this.http.post<MovimientoInventarioRegistroApi>(`${this.api}/almacen/movimientos`, datos); }
+  movimientos() { return this.http.get<MovimientoInventarioRegistroApi[]>(`${this.api}/almacen/movimientos`); }
+  requerimientosAlmacen() { return this.http.get<RequerimientoRepuestoApi[]>(`${this.api}/almacen/requerimientos`); }
   atencionesAlmacen() { return this.http.get(`${this.api}/almacen/atenciones`); }
   atenderRequerimiento(idRequerimiento: number, observaciones?: string) { return this.http.post(`${this.api}/almacen/atenciones`, { idRequerimiento, observaciones }); }
 
