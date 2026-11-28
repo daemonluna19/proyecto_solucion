@@ -8,5 +8,6 @@ import org.springframework.data.repository.query.Param;
 import jakarta.persistence.LockModeType;
 
 public interface MaterialRepository extends JpaRepository<Material, Long> {
+    boolean existsByCodigo(String codigo);
     @Lock(LockModeType.PESSIMISTIC_WRITE) @Query("select m from Material m where m.idMaterial = :id") java.util.Optional<Material> bloquearPorId(@Param("id") Long id);
 }
