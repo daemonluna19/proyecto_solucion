@@ -4,6 +4,7 @@ import {Administracion} from './page/administracion/administracion';
 import {Recepcion} from './page/recepcion/recepcion';
 import {Tecnico} from './page/tecnico/tecnico';
 import {Calidad} from './page/calidad/calidad';
+import {Login} from './page/login/login';
 import {Almacen} from './page/almacen/almacen';
 import { ClienteFormComponent } from './page/cliente/cliente';
 
@@ -11,7 +12,7 @@ import { ClienteFormComponent } from './page/cliente/cliente';
 export const routes: Routes = [
   {
     path: '',
-    redirectTo: 'principal',
+    redirectTo: 'login',
     pathMatch: 'full'
   },
   {
@@ -23,6 +24,10 @@ export const routes: Routes = [
     component: ClienteFormComponent 
   }
   ,
+  {
+path: 'login',
+component: Login
+  },
   {
     path: 'administracion',
     component: Administracion
@@ -43,5 +48,5 @@ export const routes: Routes = [
     path: 'almacen',
     component: Almacen
   },
-  { path: '**', redirectTo: 'principal' }
+  { path: '**', redirectTo: 'login' }
 ];
