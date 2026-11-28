@@ -62,14 +62,29 @@ export class ClienteFormComponent implements OnInit {
   }
 
   private cargarOrdenes(): void {
-    this.api.ordenes().subscribe({
-      next: rows => {
-        this.ordenesServidor = rows as any[];
-        this.changeDetector.markForCheck();
-      },
-      error: error => { console.error('No se pudieron cargar las órdenes.', error); }
-    });
-  }
+  forkJoin({
+    ordenes: this.api.ordenes(),
+    clientes: this.api.clientes()
+  }).subscribe({
+    next: ({ ordenes, clientes }) => {
+
+      const clientesActivos = new Set(
+        (clientes as any[])
+          .filter(c => c.estado === 'ACTIVO')
+          .map(c => Number(c.idCliente))
+      );
+
+      this.ordenesServidor = (ordenes as any[]).filter(
+        o => clientesActivos.has(Number(o.idCliente))
+      );
+
+      this.changeDetector.markForCheck();
+    },
+    error: error => {
+      console.error('No se pudieron cargar las órdenes:', error);
+    }
+  });
+}
 
   mostrarListado(): void {
     this.vistaActual = 'listado';
@@ -181,17 +196,39 @@ export class ClienteFormComponent implements OnInit {
   confirmarEliminacion(): void { this.vistaActual = 'eliminar'; }
   cancelarEliminacion(): void { this.vistaActual = 'detalle'; }
 
-  eliminarOrden(): void {
-    const id = this.ordenActual?.idCliente;
-    if (!id) return;
-    this.clienteService.desactivar(id).subscribe({
-      next: () => {
-        this.mensaje = 'Cliente desactivado; se conserva su historial.';
-        this.vistaActual = 'listado';
-        this.ordenActual = null;
-        this.changeDetector.markForCheck();
-      },
-      error: error => this.mostrarError('No se pudo desactivar el cliente.', error)
-    });
+ eliminarOrden(): void {
+  const id = Number(this.ordenActual?.idCliente);
+
+  if (!id) {
+    this.mensaje = 'No se encontró el ID del cliente.';
+    return;
   }
+
+  this.guardando = true;
+
+  this.clienteService.desactivar(id).subscribe({
+    next: cliente => {
+      console.log('Cliente desactivado:', cliente);
+
+      this.mensaje = 'Cliente desactivado correctamente.';
+      this.exito = true;
+
+      this.ordenActual = null;
+      this.vistaActual = 'listado';
+
+      this.cargarOrdenes();
+
+      this.guardando = false;
+      this.changeDetector.markForCheck();
+    },
+    error: error => {
+      console.error('Error al desactivar cliente:', error);
+
+      this.mostrarError('No se pudo desactivar el cliente.', error);
+
+      this.guardando = false;
+      this.changeDetector.markForCheck();
+    }
+  });
+}
 }
