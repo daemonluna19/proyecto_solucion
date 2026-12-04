@@ -1,3 +1,4 @@
+
 package com.electromatic.api.config;
 
 import org.springframework.context.annotation.Bean;
@@ -15,11 +16,7 @@ public class SecurityConfig {
         http
             .csrf(csrf -> csrf.disable())
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers(
-                    "/api/auth/login",
-                    "/api/auth/bootstrap-status"
-                ).permitAll()
-                .anyRequest().authenticated()
+                .anyRequest().permitAll()
             );
 
         return http.build();

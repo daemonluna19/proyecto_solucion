@@ -103,7 +103,8 @@
                     <table class="data-table">
                         <thead>
                             <tr>
-                                <th>Código</th>
+                                <th>Código del servicio</th>
+                                 <th>Id del cliente</th>
                                 <th>Nombre del cliente</th>
                                 <th>Equipo</th>
                                 <th>Estado</th>
@@ -117,7 +118,8 @@
                                     <div class="id-main">OS-{{ orden.idOrdenServicio }}</div>
                                     <div class="id-sub">{{ orden.codigoSeguimiento }}</div>
                                 </td>
-                                <td>Cliente #{{ orden.idCliente }}</td>
+                                 <td>Cliente #{{ orden.idCliente}}</td>
+                             <td>{{ orden.nombreCliente }}</td>
                                 <td>Equipo #{{ orden.idEquipo }}</td>
                                 <td>Estado #{{ orden.idEstadoOrden }}</td>
                                 <td>

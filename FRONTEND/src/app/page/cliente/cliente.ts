@@ -61,30 +61,57 @@ export class ClienteFormComponent implements OnInit {
     });
   }
 
-  private cargarOrdenes(): void {
+  
+
+private cargarOrdenes(): void {
   forkJoin({
-    ordenes: this.api.ordenes(),
-    clientes: this.api.clientes()
+    ordenes: this.clienteService.listarSolicitudes(),
+    clientes: this.clienteService.listar()
   }).subscribe({
     next: ({ ordenes, clientes }) => {
 
-      const clientesActivos = new Set(
-        (clientes as any[])
+      this.clientesServidor = clientes;
+
+      // Obtener los clientes activos
+      const clientesActivos = new Map(
+        clientes
           .filter(c => c.estado === 'ACTIVO')
-          .map(c => Number(c.idCliente))
+          .map(c => [Number(c.idCliente), c])
       );
 
-      this.ordenesServidor = (ordenes as any[]).filter(
-        o => clientesActivos.has(Number(o.idCliente))
-      );
+      // Relacionar cada orden con su cliente
+      this.ordenesServidor = ordenes
+        .filter(o => clientesActivos.has(Number(o.idCliente)))
+        .map(o => {
+
+          const cliente = clientesActivos.get(
+            Number(o.idCliente)
+          );
+
+          return {
+            ...o,
+            nombreCliente: cliente?.nombreRazonSocial
+              ?? 'Cliente no encontrado'
+          };
+        });
+
+      console.log('Órdenes con datos del cliente:',
+        this.ordenesServidor);
 
       this.changeDetector.markForCheck();
     },
     error: error => {
       console.error('No se pudieron cargar las órdenes:', error);
+
+      this.mensaje =
+        `No se pudieron cargar las solicitudes. HTTP ${error.status}`;
+
+      this.changeDetector.markForCheck();
     }
   });
 }
+
+
 
   mostrarListado(): void {
     this.vistaActual = 'listado';
