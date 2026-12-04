@@ -7,46 +7,88 @@ import {Calidad} from './page/calidad/calidad';
 import {Login} from './page/login/login';
 import {Almacen} from './page/almacen/almacen';
 import { ClienteFormComponent } from './page/cliente/cliente';
-
+import { permissionGuard } from './services/permisso.guard';
 
 export const routes: Routes = [
-  {
+ {
     path: '',
     redirectTo: 'login',
     pathMatch: 'full'
   },
+
+  {
+    path: 'login',
+    component: Login
+  },
+
   {
     path: 'principal',
-    component: Principal 
+    component: Principal
   },
+
   {
     path: 'cliente',
-    component: ClienteFormComponent 
-  }
-  ,
-  {
-path: 'login',
-component: Login
+    component: ClienteFormComponent,
+    canActivate: [permissionGuard],
+    data: {
+      permisos: ['CLIENTES_VER', 'CLIENTES_GESTIONAR'],
+      modulo: 'Clientes'
+    }
   },
-  {
-    path: 'administracion',
-    component: Administracion
-  },
+
   {
     path: 'recepcion',
-    component: Recepcion
+    component: Recepcion,
+    canActivate: [permissionGuard],
+    data: {
+      permiso: 'RECEPCION_GESTIONAR',
+      modulo: 'Recepción'
+    }
   },
+
   {
     path: 'tecnico',
-    component: Tecnico
+    component: Tecnico,
+    canActivate: [permissionGuard],
+    data: {
+      permiso: 'TECNICA_GESTIONAR',
+      modulo: 'Técnico'
+    }
   },
-  { 
+
+  {
+    path: 'administracion',
+    component: Administracion,
+    canActivate: [permissionGuard],
+    data: {
+      permisos: ['USUARIOS_GESTIONAR'],
+      modulo: 'Administración'
+    }
+  },
+
+  {
     path: 'calidad',
-    component: Calidad
+    component: Calidad,
+    canActivate: [permissionGuard],
+    data: {
+      permiso: 'CALIDAD_GESTIONAR',
+      modulo: 'Calidad'
+    }
   },
+
   {
     path: 'almacen',
-    component: Almacen
+    component: Almacen,
+    canActivate: [permissionGuard],
+    data: {
+      permisos: ['ALMACEN_GESTIONAR','COMPRAS_GESTIONAR','INVENTARIO_STOCK_NEGATIVO'],
+      modulo: 'Almacén'
+    }
   },
-  { path: '**', redirectTo: 'login' }
+
+  {
+    path: '**',
+    redirectTo: 'login'
+  }
+ 
 ];

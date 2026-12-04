@@ -1,166 +1,278 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <style href="principal.css"></style>
-    <div class="access-header">
-        <div class="brand-mark" >
-            <!--imagen logo-->
-        </div>
-        <div class="brand-name">
-            Electromatic
-        </div>
+
+<header class="access-header">
+    <div class="brand-mark">
+        <!-- Logo de Electromatic -->
+    </div>
+
+    <div>
+        <div class="brand-name">Electromatic</div>
         <div class="brand-caption">
-            Sistema de ordenes de mantenimiento
+            Sistema de órdenes de mantenimiento
         </div>
     </div>
-</head>
-<body>
-    
-    <header class="access-header">
-        <div class="brand-mark">
-            <!-- Imagen del logo -->
-        </div>
+    <button
+        type="button"
+        class="logout-button"
+        (click)="cerrarSesion()">
 
+        <span class="logout-icon">↪</span>
+        Cerrar sesión
+
+    </button>
+</header>
+
+<main class="access-main">
+
+    <!-- Introducción -->
+    <section class="access-intro">
         <div>
-            <div class="brand-name">Electromatic</div>
-            <div class="brand-caption">
-                Sistema de órdenes de mantenimiento
-            </div>
+            <span class="eyebrow">ACCESO POR ÁREA</span>
+            <h1>Selecciona tu espacio de trabajo</h1>
         </div>
-    </header>
 
-    <main class="access-main">
+        <div class="order-context">
+            <span>Órdenes Pendientes</span>
+            <strong>
+                {{ indicadores?.['ordenesRecepcionadas']
+                    ?? indicadores?.['requerimientosPendientes']
+                    ?? indicadores?.['ordenesEnCalidad']
+                    ?? indicadores?.['ordenesListasEntrega']
+                    ?? 0 }}
+            </strong>
+            <small>Órdenes pendientes de atención</small>
+        </div>
+    </section>
 
-        <!-- Introducción y resumen -->
-        <section class="access-intro">
+    <!-- Mensaje general de acceso denegado -->
+    @if (mensajeAcceso) {
+        <div class="alert-custom-error" role="alert">
             <div>
-                <span class="eyebrow">ACCESO POR ÁREA</span>
-                <h1>Selecciona tu espacio de trabajo</h1>
+                <strong>Acceso denegado</strong>
+                <p>{{ mensajeAcceso }}</p>
             </div>
 
-            <div class="order-context">
-                <span>Órdenes Pendientes</span>
-                <strong id="principalOrdenesPendientes">{{ indicadores['ordenesRecepcionadas'] ?? indicadores['requerimientosPendientes'] ?? indicadores['ordenesEnCalidad'] ?? indicadores['ordenesListasEntrega'] ?? 0 }}</strong>
-                <small>Órdenes pendientes de atención</small>
+            <button
+                type="button"
+                (click)="mensajeAcceso = ''">
+                Entendido
+            </button>
+        </div>
+    }
+
+    <!-- Espacios de trabajo -->
+    <section class="access-grid">
+
+        <!-- 01 CLIENTE -->
+        <button
+            type="button"
+            class="access-card"
+            [class.access-card-restricted]="!tienePermiso('CLIENTES_VER')"
+            [attr.aria-disabled]="!tienePermiso('CLIENTES_VER')"
+            (click)="intentarAcceder(
+                'CLIENTES_VER',
+                '/cliente',
+                'Clientes'
+            )">
+
+            <div class="access-card-top">
+                <span class="role-number">01</span>
+
+                <span class="role-status">
+                    {{ tienePermiso('CLIENTES_VER')
+                        ? 'DISPONIBLE'
+                        : 'RESTRINGIDO' }}
+                </span>
             </div>
-        </section>
 
-        <!-- Espacios de trabajo -->
-        <section class="access-grid">
+            <div class="access-card-title">
+                <h2>Cliente</h2>
+            </div>
 
-            <!-- 01 CLIENTE -->
-            <button class="access-card" routerLink="/cliente">
-                <div class="access-card-top">
-                    <span class="role-number">01</span>
-                    <span class="role-status">DISPONIBLE</span>
-                </div>
+            <p>
+                Registra tus datos, el equipo y el motivo de la solicitud.
+            </p>
 
-                <div class="access-card-title">
-                    <h2>Cliente</h2>
-                </div>
+            <span class="access-card-link">
+                Acceder al área →
+            </span>
+        </button>
 
-                <p>
-                    Registra tus datos, el equipo y el motivo de la solicitud.
-                </p>
+        <!-- 02 RECEPCIÓN -->
+        <button
+            type="button"
+            class="access-card"
+            [class.access-card-restricted]="!tienePermiso('RECEPCION_GESTIONAR')"
+            [attr.aria-disabled]="!tienePermiso('RECEPCION_GESTIONAR')"
+            (click)="intentarAcceder(
+                'RECEPCION_GESTIONAR',
+                '/recepcion',
+                'Recepción'
+            )">
 
-                <span class="access-card-link">Acceder al área →</span>
-            </button>
+            <div class="access-card-top">
+                <span class="role-number">02</span>
 
-            <!-- 02 RECEPCIÓN -->
-            <button class="access-card" routerLink="/recepcion">
-                <div class="access-card-top">
-                    <span class="role-number">02</span>
-                    <span class="role-status">DISPONIBLE</span>
-                </div>
+                <span class="role-status">
+                    {{ tienePermiso('RECEPCION_GESTIONAR')
+                        ? 'DISPONIBLE'
+                        : 'RESTRINGIDO' }}
+                </span>
+            </div>
 
-                <div class="access-card-title">
-                    <h2>Recepción</h2>
-                </div>
+            <div class="access-card-title">
+                <h2>Recepción</h2>
+            </div>
 
-                <p>
-                    Recibe el equipo, documenta su estado y asigna un técnico.
-                </p>
+            <p>
+                Recibe el equipo, documenta su estado y asigna un técnico.
+            </p>
 
-                <span class="access-card-link">Acceder al área →</span>
-            </button>
+            <span class="access-card-link">
+                Acceder al área →
+            </span>
+        </button>
 
-            <!-- 03 TÉCNICO -->
-            <button class="access-card" routerLink="/tecnico">
-                <div class="access-card-top">
-                    <span class="role-number">03</span>
-                    <span class="role-status">DISPONIBLE</span>
-                </div>
+        <!-- 03 TÉCNICO -->
+        <button
+            type="button"
+            class="access-card"
+            [class.access-card-restricted]="!tienePermiso('TECNICA_GESTIONAR')"
+            [attr.aria-disabled]="!tienePermiso('TECNICA_GESTIONAR')"
+            (click)="intentarAcceder(
+                'TECNICA_GESTIONAR',
+                '/tecnico',
+                'Técnico'
+            )">
 
-                <div class="access-card-title">
-                    <h2>Técnico</h2>
-                </div>
+            <div class="access-card-top">
+                <span class="role-number">03</span>
 
-                <p>
-                    Realiza el diagnóstico y define el tipo de mantenimiento.
-                </p>
+                <span class="role-status">
+                    {{ tienePermiso('TECNICA_GESTIONAR')
+                        ? 'DISPONIBLE'
+                        : 'RESTRINGIDO' }}
+                </span>
+            </div>
 
-                <span class="access-card-link">Acceder al área →</span>
-            </button>
+            <div class="access-card-title">
+                <h2>Técnico</h2>
+            </div>
 
-            <!-- 04 ADMINISTRACIÓN -->
-            <button class="access-card" routerLink="/administracion">
-                <div class="access-card-top">
-                    <span class="role-number">04</span>
-                    <span class="role-status">DISPONIBLE</span>
-                </div>
+            <p>
+                Realiza el diagnóstico y define el tipo de mantenimiento.
+            </p>
 
-                <div class="access-card-title">
-                    <h2>Administración</h2>
-                </div>
+            <span class="access-card-link">
+                Acceder al área →
+            </span>
+        </button>
 
-                <p>
-                    Registra el pago, comprobante y condiciones de garantía.
-                </p>
+        <!-- 04 ADMINISTRACIÓN -->
+        <button
+            type="button"
+            class="access-card"
+            [class.access-card-restricted]="!tienePermiso('USUARIOS_GESTIONAR')"
+            [attr.aria-disabled]="!tienePermiso('USUARIOS_GESTIONAR')"
+            (click)="intentarAcceder(
+                'USUARIOS_GESTIONAR',
+                '/administracion',
+                'Administración'
+            )">
 
-                <span class="access-card-link">Acceder al área →</span>
-            </button>
+            <div class="access-card-top">
+                <span class="role-number">04</span>
 
-            <!-- 05 CONTROL DE CALIDAD -->
-            <button class="access-card" routerLink="/calidad">
-                <div class="access-card-top">
-                    <span class="role-number">05</span>
-                    <span class="role-status">DISPONIBLE</span>
-                </div>
+                <span class="role-status">
+                    {{ tienePermiso('USUARIOS_GESTIONAR')
+                        ? 'DISPONIBLE'
+                        : 'RESTRINGIDO' }}
+                </span>
+            </div>
 
-                <div class="access-card-title">
-                    <h2>Calidad</h2>
-                </div>
+            <div class="access-card-title">
+                <h2>Administración</h2>
+            </div>
 
-                <p>
-                    Valida el funcionamiento y autoriza la entrega del equipo.
-                </p>
+            <p>
+                Registra el pago, comprobante y condiciones de garantía.
+            </p>
 
-                <span class="access-card-link">Acceder al área →</span>
-            </button>
+            <span class="access-card-link">
+                Acceder al área →
+            </span>
+        </button>
 
-            <!-- 06 ALMACÉN -->
-            <button class="access-card" routerLink="/almacen">
-                <div class="access-card-top">
-                    <span class="role-number">06</span>
-                    <span class="role-status">DISPONIBLE</span>
-                </div>
+        <!-- 05 CALIDAD -->
+        <button
+            type="button"
+            class="access-card"
+            [class.access-card-restricted]="!tienePermiso('CALIDAD_GESTIONAR')"
+            [attr.aria-disabled]="!tienePermiso('CALIDAD_GESTIONAR')"
+            (click)="intentarAcceder(
+                'CALIDAD_GESTIONAR',
+                '/calidad',
+                'Calidad'
+            )">
 
-                <div class="access-card-title">
-                    <h2>Almacén</h2>
-                </div>
+            <div class="access-card-top">
+                <span class="role-number">05</span>
 
-                <p>
-                    Controla las existencias, gestiona repuestos y registra
-                    los movimientos de materiales.
-                </p>
+                <span class="role-status">
+                    {{ tienePermiso('CALIDAD_GESTIONAR')
+                        ? 'DISPONIBLE'
+                        : 'RESTRINGIDO' }}
+                </span>
+            </div>
 
-                <span class="access-card-link">Acceder al área →</span>
-            </button>
+            <div class="access-card-title">
+                <h2>Calidad</h2>
+            </div>
 
-        </section>
+            <p>
+                Valida el funcionamiento y autoriza la entrega del equipo.
+            </p>
 
-    </main>
-</body>
-</html>
+            <span class="access-card-link">
+                Acceder al área →
+            </span>
+        </button>
+
+        <!-- 06 ALMACÉN -->
+        <button
+            type="button"
+            class="access-card"
+            [class.access-card-restricted]="!tienePermiso('ALMACEN_GESTIONAR')"
+            [attr.aria-disabled]="!tienePermiso('ALMACEN_GESTIONAR')"
+            (click)="intentarAcceder(
+                'ALMACEN_GESTIONAR',
+                '/almacen',
+                'Almacén'
+            )">
+
+            <div class="access-card-top">
+                <span class="role-number">06</span>
+
+                <span class="role-status">
+                    {{ tienePermiso('ALMACEN_GESTIONAR')
+                        ? 'DISPONIBLE'
+                        : 'RESTRINGIDO' }}
+                </span>
+            </div>
+
+            <div class="access-card-title">
+                <h2>Almacén</h2>
+            </div>
+
+            <p>
+                Controla las existencias, gestiona repuestos y registra
+                los movimientos de materiales.
+            </p>
+
+            <span class="access-card-link">
+                Acceder al área →
+            </span>
+        </button>
+
+    </section>
+
+</main>

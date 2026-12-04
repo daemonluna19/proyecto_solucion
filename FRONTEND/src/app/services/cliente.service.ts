@@ -1,3 +1,4 @@
+
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -27,22 +28,43 @@ export interface Cliente {
   providedIn: 'root'
 })
 export class ClienteService {
+
   private readonly apiUrl = `${environment.apiUrl}/clientes`;
 
   constructor(private http: HttpClient) { }
 
+  // Registrar cliente
   crearCliente(cliente: Cliente): Observable<Cliente> {
-    return this.http.post<Cliente>(this.apiUrl, this.toApi(cliente));
+    return this.http.post<Cliente>(
+      this.apiUrl,
+      this.toApi(cliente)
+    );
   }
 
+  // Actualizar cliente
   actualizarCliente(id: number, cliente: Cliente): Observable<Cliente> {
-    return this.http.put<Cliente>(`${this.apiUrl}/${id}`, this.toApi(cliente));
+    return this.http.put<Cliente>(
+      `${this.apiUrl}/${id}`,
+      this.toApi(cliente)
+    );
   }
 
-  listar(): Observable<Cliente[]> { return this.http.get<Cliente[]>(this.apiUrl); }
+  // Listar clientes
+  listar(): Observable<Cliente[]> {
+    return this.http.get<Cliente[]>(this.apiUrl);
+  }
 
+  // NUEVO: Listar solicitudes de clientes
+  listarSolicitudes(): Observable<any[]> {
+    return this.http.get<any[]>(`${this.apiUrl}/solicitudes`);
+  }
+
+  // Desactivar cliente
   desactivar(id: number): Observable<Cliente> {
-    return this.http.patch<Cliente>(`${this.apiUrl}/${id}/desactivar`, {});
+    return this.http.patch<Cliente>(
+      `${this.apiUrl}/${id}/desactivar`,
+      {}
+    );
   }
 
   private toApi(cliente: Cliente) {
