@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { ClienteService } from '../../services/cliente.service';
 import { ElectromaticApiService } from '../../services/electromatic-api.service';
 import { timeout, finalize } from 'rxjs/operators';
+import { forkJoin } from 'rxjs';
 
 @Component({
   selector: 'app-cliente',
