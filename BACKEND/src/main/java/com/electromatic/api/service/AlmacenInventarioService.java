@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 package com.electromatic.api.service;
 
 import com.electromatic.api.model.almacen.*;
@@ -67,3 +68,5 @@ import java.util.Map;
         at.setEstado(completa?"COMPLETA":"PARCIAL");atenciones.save(at);r.setEstado(completa?"ATENDIDO":"EN_COMPRA");requerimientos.save(r);return at;
     }
 }
+=======
+>>>>>>> fb1e3d8 (fuerainven)
