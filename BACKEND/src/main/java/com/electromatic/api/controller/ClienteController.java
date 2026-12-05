@@ -1,5 +1,8 @@
 package com.electromatic.api.controller;
 
+import com.electromatic.api.repository.recepcion.EquipoRepository;
+import com.electromatic.api.repository.recepcion.OrdenServicioRepository;
+import org.springframework.web.server.ResponseStatusException;
 import com.electromatic.api.model.recepcion.Cliente;
 import com.electromatic.api.service.ClienteService;
 import com.electromatic.api.model.recepcion.Equipo;
@@ -103,21 +106,60 @@ public class ClienteController {
         System.out.println("ID Equipo: " + equipo.getIdEquipo());
         System.out.println("ID Usuario autenticado: " + actor);
         System.out.println("========================================");
+
         OrdenServicio orden = ordenes
-                .findFirstByIdEquipoAndIdEstadoOrdenOrderByIdOrdenServicioDesc(equipo.getIdEquipo(), (short) 1)
+                .findFirstByIdEquipoAndIdEstadoOrdenOrderByIdOrdenServicioDesc(
+                        equipo.getIdEquipo(), (short) 1)
                 .orElse(null);
-        if (orden == null)
-            orden = ordenService.registrar(cliente.getIdCliente(), equipo.getIdEquipo(), actor,
-                    "Registrado desde el formulario de cliente", str(body, "descripcion", "DESCRIPCION"), "");
-        System.out.println("Cliente: " + cliente);
-        System.out.println("Equipo: " + equipo);
-        System.out.println("Orden: " + orden);
-        if (cliente == null || equipo == null || orden == null) {
-            throw new IllegalStateException(
-                    "El registro integral no devolvió todas las entidades.");
+
+        System.out.println("========== VALIDACIÓN DE ORDEN ==========");
+        System.out.println("ID Cliente: " + cliente.getIdCliente());
+        System.out.println("ID Equipo: " + equipo.getIdEquipo());
+        System.out.println("Estado buscado: 1");
+
+        // Validar si existe una orden activa
+        if (orden != null) {
+
+            System.out.println("Orden existente: "
+                    + orden.getIdOrdenServicio());
+
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(Map.of(
+                            "mensaje",
+                            "El equipo ya tiene una orden de servicio activa.",
+                            "idOrdenServicio",
+                            orden.getIdOrdenServicio(),
+                            "codigoSeguimiento",
+                            orden.getCodigoSeguimiento()));
         }
+
+        // Registrar una nueva orden
+        System.out.println("No existe una orden activa.");
+        System.out.println("Registrando nueva orden...");
+
+        orden = ordenService.registrar(
+                cliente.getIdCliente(),
+                equipo.getIdEquipo(),
+                actor,
+                "Registrado desde el formulario de cliente",
+                str(body, "descripcion", "DESCRIPCION"),
+                "");
+
+        // Validar el resultado
+        if (orden == null) {
+            throw new IllegalStateException(
+                    "No se pudo registrar la orden de servicio.");
+        }
+
+        System.out.println("Nueva orden: " + orden.getIdOrdenServicio());
+        System.out.println("=========================================");
+
+        // Retornar el resultado del registro
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(Map.of("cliente", cliente, "equipo", equipo, "orden", orden));
+                .body(Map.of(
+                        "cliente", cliente,
+                        "equipo", equipo,
+                        "orden", orden));
     }
 
     @PutMapping("/{id}")
@@ -130,6 +172,25 @@ public class ClienteController {
     public ResponseEntity<Cliente> desactivar(@PathVariable Long id) {
         Cliente c = service.desactivar(id);
         return c == null ? ResponseEntity.notFound().build() : ResponseEntity.ok(c);
+    }
+
+    @PatchMapping("/{id}/reactivar")
+    public ResponseEntity<Cliente> reactivar(
+            @PathVariable Long id) {
+
+        Cliente cliente = service.reactivar(id);
+
+        return cliente == null
+                ? ResponseEntity.notFound().build()
+                : ResponseEntity.ok(cliente);
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> eliminar(@PathVariable Long id) {
+
+        service.eliminar(id);
+
+        return ResponseEntity.noContent().build();
     }
 
     private Cliente adapt(Map<String, Object> b) {

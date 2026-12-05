@@ -16,6 +16,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Map;
+import com.electromatic.api.dto.OrdenRecepcionDTO;
 import jakarta.servlet.http.HttpServletRequest;
 
 @RestController
@@ -41,13 +42,18 @@ public class RecepcionController {
     }
 
     @GetMapping("/ordenes")
-    public List<OrdenServicio> listar() {
-        return ordenes.findAll();
+    public List<OrdenRecepcionDTO> listarOrdenes() {
+
+        return service.listarOrdenes();
+
     }
 
     @GetMapping("/ordenes/{id}")
-    public OrdenServicio obtener(@PathVariable Long id) {
-        return ordenes.findById(id).orElseThrow(() -> new IllegalArgumentException("Orden no encontrada."));
+    public OrdenRecepcionDTO obtenerOrden(
+            @PathVariable Long id) {
+
+        return service.obtenerOrden(id);
+
     }
 
     @GetMapping("/ordenes/{id}/historial")
@@ -57,10 +63,26 @@ public class RecepcionController {
 
     @PostMapping("/ordenes")
     @ResponseStatus(HttpStatus.CREATED)
-    public OrdenServicio crear(@RequestBody Map<String, Object> b, HttpServletRequest request) {
-        return service.registrar(num(b, "idCliente"), num(b, "idEquipo"),
-                (Long) request.getAttribute("idUsuarioAutenticado"), str(b, "condicionFisica"), str(b, "danosVisibles"),
-                str(b, "accesorios"));
+    public OrdenRecepcionDTO registrarOrden(
+            @RequestBody Map<String, Object> b,
+            HttpServletRequest request) {
+
+        Long idUsuario = (Long) request.getAttribute(
+                "idUsuarioAutenticado");
+
+        OrdenServicio orden = service.registrar(
+
+                num(b, "idCliente"),
+                num(b, "idEquipo"),
+                idUsuario,
+                str(b, "condicionFisica"),
+                str(b, "danosVisibles"),
+                str(b, "accesorios")
+
+        );
+
+        return service.convertirDTO(orden);
+
     }
 
     @GetMapping("/tipos-equipo")
@@ -77,6 +99,13 @@ public class RecepcionController {
     @ResponseStatus(HttpStatus.CREATED)
     public Equipo crearEquipo(@RequestBody Equipo e) {
         return equipos.registrar(e);
+    }
+
+    @GetMapping("/equipos/cliente/{idCliente}")
+    public List<Equipo> listarEquiposPorCliente(
+            @PathVariable Long idCliente) {
+
+        return equipos.listarPorCliente(idCliente);
     }
 
     @GetMapping("/garantias")

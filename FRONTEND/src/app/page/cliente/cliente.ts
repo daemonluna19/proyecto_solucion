@@ -1,262 +1,560 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
-import { ClienteService } from '../../services/cliente.service';
-import { ElectromaticApiService } from '../../services/electromatic-api.service';
-import { timeout, finalize } from 'rxjs/operators';
-import { forkJoin } from 'rxjs';
+import {
+  ChangeDetectorRef,
+  Component,
+  OnInit,
+  inject
+} from '@angular/core';
 
+import {
+  FormBuilder,
+  ReactiveFormsModule,
+  FormsModule,
+  Validators
+} from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import {
+  Cliente,
+  ClienteService
+} from '../../services/cliente.service';
+
+import { finalize, timeout } from 'rxjs/operators';
 @Component({
   selector: 'app-cliente',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, CommonModule],
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    FormsModule,
+    RouterLink
+  ],
   templateUrl: './cliente.html',
   styleUrl: './cliente.css'
 })
 export class ClienteFormComponent implements OnInit {
+
   private readonly fb = inject(FormBuilder);
   private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly clienteService = inject(ClienteService);
-  private readonly api = inject(ElectromaticApiService);
 
-  clientesServidor: any[] = [];
-  ordenesServidor: any[] = [];
-  tiposEquipoServidor: any[] = [];
-  vistaActual = 'listado';
+  clientesServidor: Cliente[] = [];
+  clienteActual: Cliente | null = null;
+
+vistaActual:
+  | 'listado'
+  | 'formulario'
+  | 'detalle'
+  | 'eliminar'
+  | 'eliminarDefinitivo' = 'listado';
   modoEdicion = false;
-  ordenActual: any = null;
-  mensaje = '';
-  mensajeTipos = '';
   guardando = false;
+  cargando = false;
   exito = false;
 
+  mensaje = '';
+  busqueda = '';
+  filtroEstado = 'TODOS';
+
   formulario = this.fb.nonNullable.group({
-    nomCliente: ['', Validators.required],
-    apeCliente: ['', Validators.required],
-    dni: ['', Validators.required],
-    // Acepta caracteres Unicode en la parte local del correo (por ejemplo, "más").
-    correo: ['', [Validators.required, Validators.pattern(/^[^\s@]+@[^\s@]+\.[^\s@]+$/u)]],
-    direcc: [''],
-    numTel: ['', Validators.required],
-    MARCA: ['', Validators.required],
-    MODELO: ['', Validators.required],
-    idTipoEquipo: ['', Validators.required],
-    NUMERO_SERIE: [''],
-    DESCRIPCION: ['', Validators.required]
+    tipoCliente: ['PERSONA' as 'PERSONA' | 'EMPRESA', Validators.required],
+    nombreRazonSocial: ['', Validators.required],
+    documento: ['', Validators.required],
+    correo: ['', [
+      Validators.required,
+      Validators.pattern(/^[^\s@]+@[^\s@]+\.[^\s@]+$/u)
+    ]],
+    telefono: ['', Validators.required],
+    direccion: ['']
   });
 
   ngOnInit(): void {
-    this.cargarOrdenes();
-    this.api.tiposEquipo().subscribe({
-      next: rows => {
-        this.tiposEquipoServidor = rows as any[];
-        this.mensajeTipos = this.tiposEquipoServidor.length ? '' : 'No hay tipos de equipo registrados en la base de datos.';
+    this.cargarClientes();
+  }
+
+  // ==========================================
+  // ESTADÍSTICAS
+  // ==========================================
+
+  get totalClientes(): number {
+    return this.clientesServidor.length;
+  }
+
+  get clientesActivos(): number {
+    return this.clientesServidor.filter(
+      c => c.estado === 'ACTIVO'
+    ).length;
+  }
+
+  get clientesInactivos(): number {
+    return this.clientesServidor.filter(
+      c => c.estado === 'INACTIVO'
+    ).length;
+  }
+
+  // ==========================================
+  // BUSCADOR Y FILTROS
+  // ==========================================
+
+  get clientesFiltrados(): Cliente[] {
+
+    const texto = this.busqueda.trim().toLowerCase();
+
+    return this.clientesServidor.filter(cliente => {
+
+      const nombre = (
+        cliente.nombreRazonSocial ?? ''
+      ).toLowerCase();
+
+      const documento = (
+        cliente.documento ?? ''
+      ).toLowerCase();
+
+      const correo = (
+        cliente.correo ?? ''
+      ).toLowerCase();
+
+      const telefono = cliente.telefono ?? '';
+
+      const coincideBusqueda =
+        nombre.includes(texto) ||
+        documento.includes(texto) ||
+        correo.includes(texto) ||
+        telefono.includes(texto);
+
+      const coincideEstado =
+        this.filtroEstado === 'TODOS' ||
+        cliente.estado === this.filtroEstado;
+
+      return coincideBusqueda && coincideEstado;
+    });
+  }
+
+  // ==========================================
+  // LISTAR CLIENTES
+  // ==========================================
+// ==========================================
+// REACTIVAR CLIENTE
+// ==========================================
+
+reactivarCliente(): void {
+
+  const id = this.clienteActual?.idCliente;
+
+  if (!id || this.guardando) return;
+
+  this.guardando = true;
+  this.mensaje = '';
+  this.exito = false;
+
+  this.clienteService.reactivar(id).pipe(
+
+    finalize(() => {
+      this.guardando = false;
+      this.changeDetector.markForCheck();
+    })
+
+  ).subscribe({
+
+    next: cliente => {
+
+      this.clienteActual = cliente;
+
+      this.exito = true;
+
+      this.mensaje =
+        'Cliente reactivado correctamente.';
+
+      this.vistaActual = 'detalle';
+
+      this.cargarClientes();
+
+    },
+
+    error: error => {
+
+      this.mostrarError(
+        'No se pudo reactivar el cliente.',
+        error
+      );
+
+    }
+
+  });
+
+}
+  private cargarClientes(): void {
+
+    this.cargando = true;
+
+    this.clienteService.listar().pipe(
+      finalize(() => {
+        this.cargando = false;
         this.changeDetector.markForCheck();
+      })
+    ).subscribe({
+
+      next: clientes => {
+        this.clientesServidor = clientes;
       },
+
       error: error => {
-        console.error('No se pudieron cargar los tipos de equipo.', error);
-        this.mensajeTipos = `No se pudieron cargar los tipos de equipo (HTTP ${error.status}). Verifica que el backend esté activo.`;
-        this.changeDetector.markForCheck();
+        this.mostrarError(
+          'No se pudieron cargar los clientes.',
+          error
+        );
       }
     });
   }
 
-  
+  // ==========================================
+  // NAVEGACIÓN ENTRE VISTAS
+  // ==========================================
+// ==========================================
+// CONFIRMAR ELIMINACIÓN DEFINITIVA
+// ==========================================
 
-private cargarOrdenes(): void {
-  forkJoin({
-    ordenes: this.clienteService.listarSolicitudes(),
-    clientes: this.clienteService.listar()
-  }).subscribe({
-    next: ({ ordenes, clientes }) => {
+confirmarEliminacionDefinitiva(): void {
 
-      this.clientesServidor = clientes;
+  if (!this.clienteActual?.idCliente || this.guardando) return;
 
-      // Obtener los clientes activos
-      const clientesActivos = new Map(
-        clientes
-          .filter(c => c.estado === 'ACTIVO')
-          .map(c => [Number(c.idCliente), c])
-      );
+  this.mensaje = '';
+  this.exito = false;
 
-      // Relacionar cada orden con su cliente
-      this.ordenesServidor = ordenes
-        .filter(o => clientesActivos.has(Number(o.idCliente)))
-        .map(o => {
+  this.vistaActual = 'eliminarDefinitivo';
 
-          const cliente = clientesActivos.get(
-            Number(o.idCliente)
-          );
-
-          return {
-            ...o,
-            nombreCliente: cliente?.nombreRazonSocial
-              ?? 'Cliente no encontrado'
-          };
-        });
-
-      console.log('Órdenes con datos del cliente:',
-        this.ordenesServidor);
-
-      this.changeDetector.markForCheck();
-    },
-    error: error => {
-      console.error('No se pudieron cargar las órdenes:', error);
-
-      this.mensaje =
-        `No se pudieron cargar las solicitudes. HTTP ${error.status}`;
-
-      this.changeDetector.markForCheck();
-    }
-  });
 }
-
-
-
   mostrarListado(): void {
+
     this.vistaActual = 'listado';
     this.modoEdicion = false;
+    this.clienteActual = null;
     this.mensaje = '';
-    this.formulario.reset();
-    this.cargarOrdenes();
-  }
 
+    this.formulario.reset();
+
+    this.cargarClientes();
+  }
+// ==========================================
+// ELIMINAR CLIENTE DEFINITIVAMENTE
+// ==========================================
+
+eliminarClienteDefinitivamente(): void {
+
+  const id = this.clienteActual?.idCliente;
+
+  if (!id || this.guardando) return;
+
+  this.guardando = true;
+  this.mensaje = '';
+  this.exito = false;
+
+  this.clienteService.eliminar(id).pipe(
+
+    finalize(() => {
+      this.guardando = false;
+      this.changeDetector.markForCheck();
+    })
+
+  ).subscribe({
+
+    next: () => {
+
+      this.clienteActual = null;
+
+      this.vistaActual = 'listado';
+
+      this.exito = true;
+
+      this.mensaje =
+        'Cliente eliminado definitivamente.';
+
+      this.cargarClientes();
+
+    },
+
+    error: error => {
+
+      this.mostrarError(
+        'No se pudo eliminar el cliente.',
+        error
+      );
+
+    }
+
+  });
+
+}
   mostrarFormulario(): void {
+
     this.vistaActual = 'formulario';
     this.modoEdicion = false;
+    this.clienteActual = null;
     this.mensaje = '';
     this.exito = false;
-    this.formulario.reset();
+
+    this.formulario.reset({
+      tipoCliente: 'PERSONA'
+    });
   }
 
-  guardarOrden(): void {
-    this.registrar();
-  }
+  verDetalle(cliente: Cliente): void {
 
-  verDetalle(orden: any): void {
-    this.ordenActual = { ordenRegistrada: orden, idCliente: orden.idCliente, codigoSeguimiento: orden.codigoSeguimiento };
+    this.clienteActual = cliente;
     this.vistaActual = 'detalle';
     this.mensaje = '';
+    this.exito = false;
   }
 
+  // ==========================================
+  // REGISTRAR O ACTUALIZAR CLIENTE
+  // ==========================================
+
   registrar(): void {
+
+    // Evitar múltiples solicitudes simultáneas
+    if (this.guardando) return;
+
     this.mensaje = '';
     this.exito = false;
+
     if (this.formulario.invalid) {
+
       this.formulario.markAllAsTouched();
-      const etiquetas: Record<string, string> = {
-        nomCliente: 'nombres', apeCliente: 'apellidos', dni: 'documento', correo: 'correo válido',
-        numTel: 'teléfono', MARCA: 'marca', MODELO: 'modelo', idTipoEquipo: 'tipo de equipo', DESCRIPCION: 'motivo'
-      };
-      const faltantes = Object.entries(this.formulario.controls)
-        .filter(([, control]) => control.invalid)
-        .map(([campo]) => etiquetas[campo] ?? campo);
-      this.mensaje = `Revisa estos campos: ${faltantes.join(', ')}.`;
+
+      this.mensaje =
+        'Completa correctamente los campos obligatorios.';
+
       return;
     }
-    if (this.modoEdicion) { this.actualizarCliente(); return; }
 
     const value = this.formulario.getRawValue();
+
+    const cliente: Cliente = {
+      tipoCliente: value.tipoCliente,
+      nombreRazonSocial: value.nombreRazonSocial.trim(),
+      documento: value.documento.trim(),
+      correo: value.correo.trim(),
+      telefono: value.telefono.trim(),
+      direccion: value.direccion.trim()
+    };
+
+    if (this.modoEdicion) {
+      this.actualizarCliente(cliente);
+      return;
+    }
+
+    // Validación preventiva en frontend
+    const existe = this.clientesServidor.some(
+      c => c.documento === cliente.documento
+    );
+
+    if (existe) {
+
+      this.mensaje =
+        'Ya existe un cliente registrado con este documento.';
+
+      return;
+    }
+
     this.guardando = true;
-    let etapa: string = 'solicitud';
-    this.api.registrarSolicitud({
-      nomCliente: value.nomCliente, apeCliente: value.apeCliente, dni: value.dni, correo: value.correo,
-      direcc: value.direcc, numTel: value.numTel, idTipoEquipo: Number(value.idTipoEquipo),
-      MARCA: value.MARCA, MODELO: value.MODELO, NUMERO_SERIE: value.NUMERO_SERIE, DESCRIPCION: value.DESCRIPCION
-    }).pipe(
+
+    this.clienteService.crearCliente(cliente).pipe(
+
       timeout({ first: 15000 }),
+
       finalize(() => {
         this.guardando = false;
         this.changeDetector.markForCheck();
       })
+
     ).subscribe({
-      next: ({ cliente, equipo, orden }) => {
+
+      next: clienteRegistrado => {
+
+        this.clienteActual = clienteRegistrado;
+
         this.exito = true;
-        this.mensaje = `Cliente, equipo y orden registrados. Código de seguimiento: ${orden.codigoSeguimiento}`;
-        this.ordenActual = { ...value, ...cliente, equipoRegistrado: equipo, ordenRegistrada: orden };
+
+        this.mensaje =
+          'Cliente registrado correctamente.';
+
         this.vistaActual = 'detalle';
+
         this.formulario.reset();
-        this.cargarOrdenes();
-        this.changeDetector.markForCheck();
+
+        this.cargarClientes();
       },
+
       error: error => {
-        const contexto = error.name === 'TimeoutError'
-          ? 'El backend no respondió en 15 segundos.'
-          : etapa === 'orden' ? 'Cliente y equipo guardados; falló la orden.'
-          : etapa === 'equipo' ? 'Cliente guardado; falló el equipo.' : 'No se pudo registrar el cliente.';
-        this.mostrarError(contexto, error);
+
+        this.mostrarError(
+          'No se pudo registrar el cliente.',
+          error
+        );
       }
     });
   }
 
-  private mostrarError(contexto: string, error: any): void {
-    console.error(contexto, error);
-    const detalle = error.error?.mensaje ?? error.error?.message ?? error.message ?? 'Error de conexión con el backend.';
-    this.mensaje = `${contexto} HTTP ${error.status || 'sin conexión'}: ${detalle}`;
-    this.exito = false;
-    this.guardando = false;
-    this.changeDetector.markForCheck();
-  }
+  // ==========================================
+  // EDITAR CLIENTE
+  // ==========================================
 
-  editarOrden(): void {
-    if (!this.ordenActual?.idCliente) return;
-    this.vistaActual = 'formulario';
+  editarCliente(): void {
+
+    if (!this.clienteActual?.idCliente) return;
+
     this.modoEdicion = true;
-    this.formulario.patchValue(this.ordenActual);
-  }
+    this.vistaActual = 'formulario';
+    this.mensaje = '';
+    this.exito = false;
 
-  private actualizarCliente(): void {
-    const value = this.formulario.getRawValue();
-    this.clienteService.actualizarCliente(this.ordenActual.idCliente, value).subscribe({
-      next: cliente => {
-        this.ordenActual = { ...this.ordenActual, ...value, ...cliente };
-        this.mensaje = 'Datos del cliente actualizados.';
-        this.exito = true;
-        this.vistaActual = 'detalle';
-        this.modoEdicion = false;
-        this.changeDetector.markForCheck();
-      },
-      error: error => this.mostrarError('No se pudo actualizar el cliente.', error)
+    this.formulario.patchValue({
+
+      tipoCliente:
+        this.clienteActual.tipoCliente ?? 'PERSONA',
+
+      nombreRazonSocial:
+        this.clienteActual.nombreRazonSocial ?? '',
+
+      documento:
+        this.clienteActual.documento ?? '',
+
+      correo:
+        this.clienteActual.correo ?? '',
+
+      telefono:
+        this.clienteActual.telefono ?? '',
+
+      direccion:
+        this.clienteActual.direccion ?? ''
     });
   }
 
-  confirmarEliminacion(): void { this.vistaActual = 'eliminar'; }
-  cancelarEliminacion(): void { this.vistaActual = 'detalle'; }
+  private actualizarCliente(cliente: Cliente): void {
 
- eliminarOrden(): void {
-  const id = Number(this.ordenActual?.idCliente);
+    const id = this.clienteActual?.idCliente;
 
-  if (!id) {
-    this.mensaje = 'No se encontró el ID del cliente.';
-    return;
+    if (!id || this.guardando) return;
+
+    this.guardando = true;
+
+    this.clienteService.actualizarCliente(id, cliente).pipe(
+
+      finalize(() => {
+        this.guardando = false;
+        this.changeDetector.markForCheck();
+      })
+
+    ).subscribe({
+
+      next: clienteActualizado => {
+
+        this.clienteActual = clienteActualizado;
+
+        this.exito = true;
+
+        this.mensaje =
+          'Datos del cliente actualizados correctamente.';
+
+        this.vistaActual = 'detalle';
+
+        this.modoEdicion = false;
+
+        this.cargarClientes();
+      },
+
+      error: error => {
+
+        this.mostrarError(
+          'No se pudo actualizar el cliente.',
+          error
+        );
+      }
+    });
   }
 
-  this.guardando = true;
+  // ==========================================
+  // DESACTIVAR CLIENTE
+  // ==========================================
+// REACTIVAR CLIENTE
 
-  this.clienteService.desactivar(id).subscribe({
-    next: cliente => {
-      console.log('Cliente desactivado:', cliente);
 
-      this.mensaje = 'Cliente desactivado correctamente.';
-      this.exito = true;
 
-      this.ordenActual = null;
-      this.vistaActual = 'listado';
+  confirmarEliminacion(): void {
 
-      this.cargarOrdenes();
+    this.mensaje = '';
+    this.vistaActual = 'eliminar';
+  }
 
-      this.guardando = false;
-      this.changeDetector.markForCheck();
-    },
-    error: error => {
-      console.error('Error al desactivar cliente:', error);
+  cancelarEliminacion(): void {
 
-      this.mostrarError('No se pudo desactivar el cliente.', error);
+    this.mensaje = '';
+    this.vistaActual = 'detalle';
+  }
 
-      this.guardando = false;
-      this.changeDetector.markForCheck();
-    }
-  });
-}
+  desactivarCliente(): void {
+
+    const id = this.clienteActual?.idCliente;
+
+    if (!id || this.guardando) return;
+
+    this.guardando = true;
+
+    this.clienteService.desactivar(id).pipe(
+
+      finalize(() => {
+        this.guardando = false;
+        this.changeDetector.markForCheck();
+      })
+
+    ).subscribe({
+
+      next: cliente => {
+
+        this.clienteActual = cliente;
+
+        this.exito = true;
+
+        this.mensaje =
+          'Cliente desactivado correctamente.';
+
+        this.vistaActual = 'listado';
+
+        this.clienteActual = null;
+
+        this.cargarClientes();
+      },
+
+      error: error => {
+
+        this.mostrarError(
+          'No se pudo desactivar el cliente.',
+          error
+        );
+      }
+    });
+  }
+
+  // ==========================================
+  // MANEJO DE ERRORES
+  // ==========================================
+
+  private mostrarError(contexto: string, error: any): void {
+
+    console.error(contexto, error);
+
+    const detalle =
+      error.name === 'TimeoutError'
+        ? 'El backend no respondió en 15 segundos.'
+        : error.error?.mensaje ??
+          error.error?.message ??
+          error.message ??
+          'Error de conexión con el backend.';
+
+    this.mensaje = `${contexto} ${detalle}`;
+
+    this.exito = false;
+
+    this.changeDetector.markForCheck();
+  }
 }
