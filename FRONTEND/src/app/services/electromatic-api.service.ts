@@ -40,6 +40,7 @@ export class ElectromaticApiService {
 
   materiales() { return this.http.get<MaterialApi[]>(`${this.api}/almacen/materiales`); }
   crearMaterial(datos: unknown) { return this.http.post<CrearMaterialResponseApi>(`${this.api}/almacen/materiales`, datos); }
+  stockTodos() { return this.http.get<Record<string, number>>(`${this.api}/almacen/materiales/stock`); }
   stockMaterial(id: number) { return this.http.get<StockMaterialApi>(`${this.api}/almacen/materiales/${id}/stock`); }
   registrarMovimiento(datos: MovimientoInventarioApi) { return this.http.post<MovimientoInventarioRegistroApi>(`${this.api}/almacen/movimientos`, datos); }
   movimientos() { return this.http.get<MovimientoInventarioRegistroApi[]>(`${this.api}/almacen/movimientos`); }
