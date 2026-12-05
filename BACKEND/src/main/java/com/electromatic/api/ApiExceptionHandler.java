@@ -6,6 +6,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import java.util.Map;
 
@@ -39,5 +40,18 @@ public class ApiExceptionHandler {
                 .body(Map.of(
                         "mensaje",
                         "No se pudo completar la operación."));
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<Map<String, String>> responseStatus(
+            ResponseStatusException e) {
+
+        return ResponseEntity
+                .status(e.getStatusCode())
+                .body(Map.of(
+                        "mensaje",
+                        e.getReason() != null
+                                ? e.getReason()
+                                : "No se pudo completar la operación."));
     }
 }

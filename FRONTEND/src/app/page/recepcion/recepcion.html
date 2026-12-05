@@ -1,269 +1,1210 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
-</head>
-<body>
-    <header class="workspace-header">
-    <div class="workspace-brand">
-        <div class="brand-mark">E</div>
-        <div>
-            <div class="brand-name">Electromatic</div>
-            <div class="brand-caption">Sistema de órdenes de mantenimiento</div>
-        </div>
+
+<header class="workspace-header">
+
+  <div class="workspace-brand">
+
+    <div class="brand-mark">E</div>
+
+    <div>
+      <div class="brand-name">Electromatic</div>
+
+      <div class="brand-caption">
+        Sistema de órdenes de mantenimiento
+      </div>
     </div>
+
+  </div>
+
 </header>
 
-<!-- Navegación Superior -->
+<!-- NAVEGACIÓN PRINCIPAL -->
+
 <nav class="dashboard-nav">
-    <button class="nav-tab" routerLink="/principal">Inicio</button>
-    <button class="nav-tab" routerLink="/cliente">Cliente</button>
-    <button class="nav-tab active">Recepción</button>
-    <button class="nav-tab" routerLink="/tecnico">Técnico</button>
-    <button class="nav-tab" routerLink="/administracion">Administración</button>
-    <button class="nav-tab" routerLink="/calidad">Calidad</button>
-    <button class="nav-tab" routerLink="/almacen">Almacén</button>
+
+  <button class="nav-tab" routerLink="/principal">
+    Inicio
+  </button>
+
+  <button class="nav-tab" routerLink="/cliente">
+    Clientes
+  </button>
+
+  <button class="nav-tab active">
+    Recepción
+  </button>
+
+  <button class="nav-tab" routerLink="/tecnico">
+    Técnico
+  </button>
+
+  <button class="nav-tab" routerLink="/administracion">
+    Administración
+  </button>
+
+  <button class="nav-tab" routerLink="/calidad">
+    Calidad
+  </button>
+
+  <button class="nav-tab" routerLink="/almacen">
+    Almacén
+  </button>
+
 </nav>
 
-<!-- Contenido Principal -->
 <main class="dashboard-main">
-    
-    <!-- Cabecera de Sección -->
-    <div class="page-header">
-        <div>
-            <div class="page-breadcrumb">Mantenimiento preventivo y correctivo / Recepción</div>
-            <h1 class="page-title">Recepción</h1>
-            <p class="page-subtitle">Registra la solicitud, recibe el equipo y coordina el seguimiento y la entrega.</p>
-        </div>
-        
-        <!-- BOTÓN DINÁMICO -->
-        @if (vistaActual === 'listado') {
-            <button class="primary-action" (click)="mostrarFormulario()">Registrar solicitud</button>
-        } @else {
-            <button class="btn-outline" (click)="mostrarListado()">Volver al listado</button>
-        }
+
+  <!-- CABECERA -->
+
+  <div class="page-header">
+
+    <div>
+
+      <div class="page-breadcrumb">
+        Mantenimiento preventivo y correctivo / Recepción
+      </div>
+
+      <h1 class="page-title">Recepción</h1>
+
+      <p class="page-subtitle">
+        Registra el ingreso de equipos y administra
+        las órdenes de servicio.
+      </p>
+
     </div>
 
-    <!-- Barra de Progreso (Idéntica a Cliente) -->
-    <div class="process-stepper">
-        <div class="process-step"><span class="step-num">01</span> Registrar solicitud</div>
-        <div class="process-step"><span class="step-num">02</span> Código de seguimiento</div>
-        <div class="process-step"><span class="step-num">03</span> Consultar estado</div>
-        <div class="process-step"><span class="step-num">04</span> Recibir equipo</div>
-    </div>
-
-    <!-- Nota -->
-    <div class="prototype-note">
-        Prototipo local · Las áreas comparten órdenes, repuestos y documentos en este navegador. Sin envío real de mensajes, compras ni comprobantes fiscales.
-    </div>
-
-    <!-- Pestañas secundarias -->
-    <div class="sub-tabs-container">
-        <button class="sub-tab-active" (click)="mostrarListado()">Órdenes de servicio</button>
-    </div>
-
-    <!-- ========================================== -->
-    <!-- VISTA 1: LISTADO DE ÓRDENES                -->
-    <!-- ========================================== -->
     @if (vistaActual === 'listado') {
-        <div class="vista-listado fade-in">
-            <!-- Tarjetas de Resumen -->
-            <div class="stats-grid">
-                <div class="stat-card">
-                    <h3 class="stat-title">Total de órdenes de servicio</h3>
-                    <p class="stat-value">{{ ordenesServidor.length }}</p>
-                </div>
-                <div class="stat-card">
-                    <h3 class="stat-title">En proceso</h3>
-                    <p class="stat-value">{{ ordenesEnProceso }}</p>
-                </div>
-                <div class="stat-card">
-                    <h3 class="stat-title">Completados</h3>
-                    <p class="stat-value">{{ ordenesEntregadas }}</p>
-                </div>
-            </div>
 
-            <!-- Sección de Tabla (Estructura idéntica a Cliente) -->
-            <div class="data-section">
-                <div class="data-header">
-                    <h3>Órdenes de servicio</h3>
-                    <div class="data-filters">
-                        <input type="text" placeholder="Buscar código, equipo o seguimiento...">
-                        <select>
-                            <option>Todos</option>
-                        </select>
-                    </div>
-                </div>
+      <button
+        class="primary-action"
+        [disabled]="cargando"
+        (click)="mostrarFormulario()">
 
-                <div class="data-table-wrapper">
-                    <table class="data-table">
-                        <thead>
-                            <tr>
-                                <th>CÓDIGO</th>
-                                <th>NOMBRE DEL CLIENTE</th>
-                                <th>EQUIPO</th>
-                                <th>ESTADO</th>
-                                <th>ACCIONES</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @for (orden of ordenesServidor; track orden.idOrdenServicio) {
-                                <tr>
-                                    <td class="col-id"><div class="id-main">{{ orden.codigoSeguimiento }}</div><div class="id-sub">Orden #{{ orden.idOrdenServicio }}</div></td>
-                                    <td>Cliente #{{ orden.idCliente }}</td><td>Equipo #{{ orden.idEquipo }}</td><td>Estado {{ orden.idEstadoOrden }}</td>
-                                    <td><button class="btn-outline" (click)="verDetalle(orden)">Ver y gestionar</button></td>
-                                </tr>
-                            } @empty { <tr><td colspan="5" class="text-center">No hay órdenes registradas.</td></tr> }
-                        </tbody>
-                    </table>
-                </div>
+        + Nueva orden de servicio
 
-                <div class="data-footer">
-                    {{ ordenesServidor.length }} órdenes recibidas desde el backend.
-                </div>
-            </div>
-        </div>
+      </button>
+
+    } @else {
+
+      <button
+        class="btn-outline"
+        [disabled]="guardando || guardandoEquipo"
+        (click)="mostrarListado()">
+
+        Volver al listado
+
+      </button>
+
     }
 
-    <!-- ========================================== -->
-    <!-- VISTA 2: FORMULARIO DE REGISTRO            -->
-    <!-- ========================================== -->
-    @else if (vistaActual === 'formulario') {
-        <div class="vista-formulario fade-in data-section p-4">
-            <h3 class="mb-3 text-white fw-bold">{{ modoEdicion ? 'Editar recepción' : 'Registrar solicitud' }}</h3>
-            <p class="text-subtitle-light mb-4">Los campos con * son obligatorios. Los cambios de etapa se realizan desde el detalle.</p>
-            
-            <form class="mt-2" [formGroup]="recepcionForm">
-                
-                <!-- Fila 1 -->
-                <div class="row g-3 mb-3">
-                    <div class="col-md-4">
-                        <label class="custom-label">Número de solicitud *</label>
-                        <input type="text" class="form-control dark-input" formControlName="num_solicitud" placeholder="Ej. SOL-001">
-                    </div>
-                    <div class="col-md-4">
-                        <label class="custom-label">Código de seguimiento *</label>
-                        <input type="text" class="form-control dark-input" formControlName="COD_SEGUIMIENTO" placeholder="Ej. SEG-001">
-                    </div>
-                    <div class="col-md-4">
-                        <label class="custom-label">Fecha y hora de recepción *</label>
-                        <input type="datetime-local" class="form-control dark-input" formControlName="fecha_hora_recepcion">
-                    </div>
-                </div>
+  </div>
 
-                <!-- Fila 2 -->
-                <div class="row g-3 mb-3">
-                    <div class="col-md-6">
-                        <label class="custom-label">Estado visual del equipo *</label>
-                        <textarea class="form-control dark-input" rows="3" formControlName="estado_visual" placeholder="Describa el estado físico actual..."></textarea>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="custom-label">Accesorios entregados *</label>
-                        <textarea class="form-control dark-input" rows="3" formControlName="accesorios_entregados" placeholder="Ej. Cargador, maletín, cables..."></textarea>
-                    </div>
-                </div>
-                <div class="row g-3 mb-3">
-                    <div class="col-md-12"><label class="custom-label">Daños visibles *</label><textarea class="form-control dark-input" rows="2" formControlName="danos_visibles"></textarea></div>
-                </div>
+  <!-- MENSAJES -->
 
-                <!-- Fila 3 -->
-                <div class="row g-3 mb-4">
-                    <div class="col-md-6">
-                        <label class="custom-label">ID de cliente activo *</label>
-                        <input type="number" min="1" class="form-control dark-input" formControlName="IDEMPREC" placeholder="ID numérico">
-                    </div>
-                    <div class="col-md-6">
-                        <label class="custom-label">ID de equipo registrado *</label>
-                        <input type="number" min="1" class="form-control dark-input" formControlName="idEquipo" placeholder="ID numérico">
-                    </div>
-                </div>
+  @if (mensaje) {
 
-                <!-- ACCIONES -->
-                <div class="d-flex justify-content-end gap-3 mt-4 pt-3 border-top border-dark-custom">
-                    <button type="button" class="btn-outline" (click)="mostrarListado()">Cancelar</button>
-                    <button type="button" class="primary-action" (click)="guardarOrden()">Guardar orden</button>
-                </div>
-            </form>
+    <div
+      class="alert"
+      [class.alert-success]="exito"
+      [class.alert-danger]="!exito"
+      role="alert">
+
+      {{ mensaje }}
+
+      <button
+        type="button"
+        class="close-alert"
+        (click)="mensaje = ''">
+
+        ×
+
+      </button>
+
+    </div>
+
+  }
+
+  <!-- ====================================== -->
+  <!-- VISTA 1: LISTADO DE ÓRDENES            -->
+  <!-- ====================================== -->
+
+  @if (vistaActual === 'listado') {
+
+    <div class="fade-in">
+
+      <div class="stats-grid">
+
+        <div class="stat-card">
+
+          <span class="stat-title">
+            Total de órdenes
+          </span>
+
+          <strong class="stat-value">
+            {{ totalOrdenes }}
+          </strong>
+
+          <span class="stat-caption">
+            Órdenes registradas
+          </span>
+
         </div>
-    }
 
-    <!-- ========================================== -->
-    <!-- VISTA 3: DETALLE DE ORDEN                  -->
-    <!-- ========================================== -->
-    @else if (vistaActual === 'detalle') {
-        <div class="vista-detalle fade-in mt-3">
-            
-            <div class="alert-custom-success mb-3 d-flex align-items-center">
-                Registro de recepción guardado exitosamente.
-            </div>
+        <div class="stat-card">
 
-            <div class="p-4 bg-surface border border-dark-custom rounded-3 w-100 d-block">
-                
-                <div class="row mb-4">
-                    <div class="col-md-8">
-                        <div class="text-primary fw-bold mb-1" style="font-size: 0.85rem; letter-spacing: 0.5px;">SOLICITUD N°: {{ ordenActual?.num_solicitud || 'SOL-001' }}</div>
-                        <h2 class="fw-bold text-white mb-1 mt-2" style="font-size: 1.5rem;">Recepción de Equipo</h2>
-                        <div class="text-subtitle-light" style="font-size: 0.85rem;">
-                            Fecha y Hora: {{ ordenActual?.fecha_hora_recepcion || '12/11/2026, 9:34 p. m.' }}
-                        </div>
-                    </div>
-                    <div class="col-md-4 d-flex justify-content-md-end justify-content-start align-items-start gap-2 mt-3 mt-md-0">
-                        <button class="btn-action-dark" type="button" (click)="cargarHistorialOrden()">Ver historial</button>
-                    </div>
-                </div>
+          <span class="stat-title">
+            Recepcionadas
+          </span>
 
-                @if (historialServidor.length) {
-                  <section class="data-section mt-3 p-3">
-                    <h3>Historial de la orden</h3>
-                    @for (evento of historialServidor; track evento.idHistorial) {
-                      <p class="text-white mb-1">{{ evento.fechaHora }} · {{ evento.accion }} · {{ evento.detalle }}</p>
+          <strong class="stat-value text-blue">
+            {{ ordenesRecepcionadas }}
+          </strong>
+
+          <span class="stat-caption">
+            Pendientes de diagnóstico
+          </span>
+
+        </div>
+
+        <div class="stat-card">
+
+          <span class="stat-title">
+            En proceso
+          </span>
+
+          <strong class="stat-value text-yellow">
+            {{ ordenesEnProceso }}
+          </strong>
+
+          <span class="stat-caption">
+            Atención operativa
+          </span>
+
+        </div>
+
+        <div class="stat-card">
+
+          <span class="stat-title">
+            Entregadas
+          </span>
+
+          <strong class="stat-value text-green">
+            {{ ordenesEntregadas }}
+          </strong>
+
+          <span class="stat-caption">
+            Servicios completados
+          </span>
+
+        </div>
+
+      </div>
+
+      <section class="data-section">
+
+        <div class="section-header">
+
+          <div>
+
+            <h2>Órdenes de servicio</h2>
+
+            <p>
+              Consulta y realiza el seguimiento
+              de los equipos recibidos.
+            </p>
+
+          </div>
+
+          <button
+            class="btn-outline"
+            [disabled]="cargando"
+            (click)="cargarDatos()">
+
+            Actualizar
+
+          </button>
+
+        </div>
+
+        <div class="filters-row">
+
+          <input
+            class="dark-input search-input"
+            type="text"
+            placeholder="Buscar orden, código, cliente o equipo..."
+            [(ngModel)]="busquedaOrden">
+
+          <select
+            class="dark-input filter-select"
+            [(ngModel)]="filtroEstado">
+
+            <option value="">
+              Todos los estados
+            </option>
+
+            @for (estado of estados; track estado.id) {
+
+              <option [value]="estado.id">
+                {{ estado.nombre }}
+              </option>
+
+            }
+
+          </select>
+
+        </div>
+
+        <div class="table-container">
+
+          <table class="data-table">
+
+            <thead>
+
+              <tr>
+                <th>Orden</th>
+                <th>Cliente</th>
+                <th>Equipo</th>
+                <th>Código de seguimiento</th>
+                <th>Fecha de recepción</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+              </tr>
+
+            </thead>
+
+            <tbody>
+
+              @for (
+                orden of ordenesFiltradas;
+                track orden.idOrdenServicio
+              ) {
+
+                <tr>
+
+                  <td class="order-id">
+                    #{{ orden.idOrdenServicio }}
+                  </td>
+
+              <td>
+  {{ orden.nombreCliente ||
+     obtenerNombreCliente(orden.idCliente) }}
+</td>
+
+                <td>
+  {{ orden.nombreEquipo ||
+     obtenerNombreEquipo(orden.idEquipo) }}
+</td>
+
+                  <td class="tracking-code">
+                    {{ orden.codigoSeguimiento }}
+                  </td>
+
+                  <td>
+                    {{ orden.fechaRecepcion | date:'dd/MM/yyyy HH:mm' }}
+                  </td>
+
+                  <td>
+
+                    <span
+                      class="status-chip"
+                      [attr.data-estado]="orden.idEstadoOrden">
+
+                      {{ obtenerEstado(orden.idEstadoOrden) }}
+
+                    </span>
+
+                  </td>
+
+                  <td>
+
+                    <button
+                      class="btn-outline btn-small"
+                      (click)="verDetalle(orden)">
+
+                      Ver detalle
+
+                    </button>
+
+                  </td>
+
+                </tr>
+
+              } @empty {
+
+                <tr>
+
+                  <td colspan="7" class="empty-state">
+
+                    @if (cargando) {
+                      Cargando órdenes...
+                    } @else {
+                      No se encontraron órdenes de servicio.
                     }
-                  </section>
+
+                  </td>
+
+                </tr>
+
+              }
+
+            </tbody>
+
+          </table>
+
+        </div>
+
+        <div class="table-footer">
+
+          Mostrando {{ ordenesFiltradas.length }}
+          de {{ totalOrdenes }} órdenes.
+
+        </div>
+
+      </section>
+
+    </div>
+
+  }
+
+  <!-- ====================================== -->
+  <!-- VISTA 2: NUEVA ORDEN                   -->
+  <!-- ====================================== -->
+
+  @if (vistaActual === 'formulario') {
+
+    <div class="fade-in">
+
+      <!-- INDICADOR DEL PROCESO -->
+
+      <div class="process-stepper">
+
+        <div class="process-step"
+             [class.completed]="clienteSeleccionado">
+
+          <span class="step-number">01</span>
+          <span>Cliente</span>
+
+        </div>
+
+        <div class="step-line"></div>
+
+        <div class="process-step"
+             [class.completed]="equipoSeleccionado">
+
+          <span class="step-number">02</span>
+          <span>Equipo</span>
+
+        </div>
+
+        <div class="step-line"></div>
+
+        <div class="process-step"
+             [class.completed]="recepcionForm.valid">
+
+          <span class="step-number">03</span>
+          <span>Inspección</span>
+
+        </div>
+
+        <div class="step-line"></div>
+
+        <div class="process-step">
+
+          <span class="step-number">04</span>
+          <span>Orden</span>
+
+        </div>
+
+      </div>
+
+      <section class="data-section reception-form">
+
+        <div class="section-header">
+
+          <div>
+
+            <h2>Nueva orden de servicio</h2>
+
+            <p>
+              Completa los datos de ingreso del equipo.
+            </p>
+
+          </div>
+
+        </div>
+
+        <!-- 01. CLIENTE -->
+
+        <div class="form-section">
+
+          <div class="form-section-title">
+
+            <span class="section-number">01</span>
+
+            <h3>Identificación del cliente</h3>
+
+          </div>
+
+          @if (!clienteSeleccionado) {
+
+            <div class="form-group">
+
+              <label>Buscar cliente</label>
+
+              <input
+                class="dark-input"
+                type="text"
+                placeholder="DNI, RUC, nombres o apellidos..."
+                [(ngModel)]="busquedaCliente">
+
+            </div>
+
+            @if (busquedaCliente.trim()) {
+
+              <div class="search-results">
+
+                @for (
+                  cliente of clientesFiltrados;
+                  track cliente.idCliente
+                ) {
+
+                  <button
+                    type="button"
+                    class="client-result"
+                    [disabled]="cliente.estado !== 'ACTIVO'"
+                    (click)="seleccionarCliente(cliente)">
+
+                    <div class="client-avatar">
+
+                      {{ nombreCliente(cliente).charAt(0) }}
+
+                    </div>
+
+                    <div class="client-info">
+
+                      <strong>
+                        {{ nombreCliente(cliente) }}
+                      </strong>
+
+                      <span>
+                        {{ documentoCliente(cliente) }}
+                        · CL-{{ cliente.idCliente }}
+                      </span>
+
+                    </div>
+
+                    <span
+                      class="status-chip"
+                      [class.status-active]="cliente.estado === 'ACTIVO'"
+                      [class.status-inactive]="cliente.estado !== 'ACTIVO'">
+
+                      {{ cliente.estado }}
+
+                    </span>
+
+                  </button>
+
+                } @empty {
+
+                  <div class="empty-state">
+                    No se encontraron clientes.
+                  </div>
+
                 }
 
-                <!-- Caja de Seguimiento -->
-                <div class="tracking-box p-4 mb-4 rounded-3 border border-dark-custom w-100 d-block position-relative">
-                    <div class="text-subtitle-light mb-2 text-uppercase" style="font-size: 0.7rem; letter-spacing: 0.5px;">
-                        CÓDIGO DE SEGUIMIENTO (COD_SEGUIMIENTO)
-                    </div>
-                    <div class="text-primary fw-bold mb-2" style="font-size: 1.5rem;">
-                        {{ ordenActual?.COD_SEGUIMIENTO || 'SEG-MWE6TSEQ-IA7' }}
-                    </div>
-                    <div class="text-subtitle-light" style="font-size: 0.85rem;">
-                        Código único para el seguimiento del cliente.
-                    </div>
-                </div>
+              </div>
 
-                <!-- Cuadrícula de Datos -->
-                <div class="row g-4 mb-5">
-                    <div class="col-md-4">
-                        <div class="detail-label">Estado visual (estado_visual)</div>
-                        <div class="text-white mt-1" style="font-size: 0.95rem;">{{ ordenActual?.estado_visual || 'Sin observaciones' }}</div>
-                    </div>
-                    <div class="col-md-4">
-                        <div class="detail-label">Accesorios entregados (accesorios_entregados)</div>
-                        <div class="text-white mt-1" style="font-size: 0.95rem;">{{ ordenActual?.accesorios_entregados || 'Ninguno' }}</div>
-                    </div>
-                    <div class="col-md-4">
-                        <div class="detail-label">Técnico asignado (IDTECNICO)</div>
-                        <div class="text-white mt-1" style="font-size: 0.95rem;">{{ ordenActual?.IDTECNICO || 'TEC-01' }}</div>
-                    </div>
-                    
-                    <div class="col-md-4">
-                        <div class="detail-label">Empresa / Cliente (IDEMPREC)</div>
-                        <div class="text-white mt-1" style="font-size: 0.95rem;">{{ ordenActual?.IDEMPREC || 'EMP-01' }}</div>
-                    </div>
-                </div>
+            }
 
-                <div class="text-subtitle-light pt-2" style="font-size: 0.85rem;">
-                    Información vinculada directamente al esquema relacional de Recepción.
-                </div>
-                
+            <p class="field-help">
+
+              ¿El cliente no está registrado?
+
+              <a routerLink="/cliente">
+                Ir al módulo de Clientes
+              </a>
+
+            </p>
+
+          } @else {
+
+            <div class="selected-client">
+
+              <div class="client-avatar">
+
+                {{ nombreCliente(clienteSeleccionado).charAt(0) }}
+
+              </div>
+
+              <div class="client-info">
+
+                <strong>
+                  {{ nombreCliente(clienteSeleccionado) }}
+                </strong>
+
+                <span>
+                  Documento:
+                  {{ documentoCliente(clienteSeleccionado) || 'No disponible' }}
+                </span>
+
+                <span>
+                  CL-{{ clienteSeleccionado.idCliente }}
+                </span>
+
+              </div>
+
+              <span class="status-chip status-active">
+                Activo
+              </span>
+
+              <button
+                class="btn-outline btn-small"
+                [disabled]="guardando || guardandoEquipo"
+                (click)="cambiarCliente()">
+
+                Cambiar
+
+              </button>
+
             </div>
+
+          }
+
         </div>
-    }
+
+        <!-- 02. EQUIPO -->
+
+        <div class="form-section">
+
+          <div class="form-section-title">
+
+            <span class="section-number">02</span>
+
+            <h3>Identificación del equipo</h3>
+
+          </div>
+
+          @if (!clienteSeleccionado) {
+
+            <div class="info-box">
+              Selecciona un cliente para consultar sus equipos.
+            </div>
+
+          } @else {
+
+            @if (cargandoEquipos) {
+
+              <p class="field-help">
+                Cargando equipos del cliente...
+              </p>
+
+            } @else {
+
+              @if (!mostrarNuevoEquipo) {
+
+                <div [formGroup]="recepcionForm">
+
+                  <div class="form-group">
+
+                    <label>Equipo registrado *</label>
+
+                    <select
+                      class="dark-input"
+                      formControlName="idEquipo">
+
+                      <option [ngValue]="null">
+                        Seleccionar equipo
+                      </option>
+
+                      @for (
+                        equipo of equiposCliente;
+                        track equipo.idEquipo
+                      ) {
+
+                        <option
+                          [ngValue]="equipo.idEquipo"
+                          [disabled]="equipoTieneOrdenActiva(equipo.idEquipo)">
+
+                          {{ equipo.marca }}
+                          {{ equipo.modelo }}
+
+                          — {{ equipo.numeroSerie || 'Sin serie' }}
+
+                          {{ equipoTieneOrdenActiva(equipo.idEquipo)
+                            ? '(Orden activa)'
+                            : '' }}
+
+                        </option>
+
+                      }
+
+                    </select>
+
+                  </div>
+
+                </div>
+
+                @if (equiposCliente.length === 0) {
+
+                  <p class="field-help">
+                    El cliente no tiene equipos registrados.
+                  </p>
+
+                }
+
+                @if (equipoSeleccionado; as equipo) {
+
+                  <div class="equipment-summary">
+
+                    <div>
+
+                      <span>Tipo de equipo</span>
+
+                      <strong>
+                        {{ nombreTipoEquipo(equipo.idTipoEquipo) }}
+                      </strong>
+
+                    </div>
+
+                    <div>
+
+                      <span>Marca y modelo</span>
+
+                      <strong>
+                        {{ equipo.marca }} {{ equipo.modelo }}
+                      </strong>
+
+                    </div>
+
+                    <div>
+
+                      <span>Número de serie</span>
+
+                      <strong>
+                        {{ equipo.numeroSerie || 'Sin serie' }}
+                      </strong>
+
+                    </div>
+
+                  </div>
+
+                }
+
+                <button
+                  type="button"
+                  class="btn-outline"
+                  [disabled]="guardando"
+                  (click)="abrirNuevoEquipo()">
+
+                  + Registrar nuevo equipo
+
+                </button>
+
+              }
+
+              <!-- FORMULARIO DE NUEVO EQUIPO -->
+
+              @if (mostrarNuevoEquipo) {
+
+                <form
+                  class="nested-form"
+                  [formGroup]="equipoForm"
+                  (ngSubmit)="guardarNuevoEquipo()">
+
+                  <h4>Registrar equipo del cliente</h4>
+
+                  <div class="form-grid">
+
+                    <div class="form-group full-width">
+
+                      <label>Tipo de equipo *</label>
+
+                      <select
+                        class="dark-input"
+                        formControlName="idTipoEquipo">
+
+                        <option [ngValue]="null">
+                          Seleccionar tipo
+                        </option>
+
+                        @for (
+                          tipo of tiposEquipo;
+                          track tipo.idTipoEquipo
+                        ) {
+
+                          <option [ngValue]="tipo.idTipoEquipo">
+
+                            {{ tipo.nombre }}
+
+                          </option>
+
+                        }
+
+                      </select>
+
+                    </div>
+
+                    <div class="form-group">
+
+                      <label>Marca *</label>
+
+                      <input
+                        class="dark-input"
+                        formControlName="marca"
+                        maxlength="60"
+                        placeholder="Ej. Siemens">
+
+                    </div>
+
+                    <div class="form-group">
+
+                      <label>Modelo *</label>
+
+                      <input
+                        class="dark-input"
+                        formControlName="modelo"
+                        maxlength="80"
+                        placeholder="Ej. G120">
+
+                    </div>
+
+                    <div class="form-group full-width">
+
+                      <label>Número de serie</label>
+
+                      <input
+                        class="dark-input"
+                        formControlName="numeroSerie"
+                        maxlength="80"
+                        placeholder="Número de serie del fabricante">
+
+                    </div>
+
+                    <div class="form-group full-width">
+
+                      <label>Descripción</label>
+
+                      <textarea
+                        class="dark-input"
+                        formControlName="descripcion"
+                        maxlength="250"
+                        rows="3"
+                        placeholder="Características adicionales del equipo">
+                      </textarea>
+
+                    </div>
+
+                  </div>
+
+                  <div class="form-actions">
+
+                    <button
+                      type="button"
+                      class="btn-outline"
+                      [disabled]="guardandoEquipo"
+                      (click)="cancelarNuevoEquipo()">
+
+                      Cancelar
+
+                    </button>
+
+                    <button
+                      type="submit"
+                      class="primary-action"
+                      [disabled]="guardandoEquipo || equipoForm.invalid">
+
+                      {{ guardandoEquipo
+                        ? 'Guardando...'
+                        : 'Guardar equipo' }}
+
+                    </button>
+
+                  </div>
+
+                </form>
+
+              }
+
+            }
+
+          }
+
+        </div>
+
+        <!-- 03. INSPECCIÓN FÍSICA -->
+
+        <form
+          [formGroup]="recepcionForm"
+          (ngSubmit)="guardarOrden()">
+
+          <div class="form-section">
+
+            <div class="form-section-title">
+
+              <span class="section-number">03</span>
+
+              <h3>Inspección física del equipo</h3>
+
+            </div>
+
+            <div class="form-group">
+
+              <label>Condición física *</label>
+
+              <textarea
+                class="dark-input"
+                formControlName="condicionFisica"
+                rows="3"
+                placeholder="Describe el estado visual del equipo al momento de recibirlo...">
+              </textarea>
+
+              @if (
+                recepcionForm.controls.condicionFisica.touched &&
+                recepcionForm.controls.condicionFisica.invalid
+              ) {
+
+                <span class="field-error">
+                  La condición física es obligatoria.
+                </span>
+
+              }
+
+            </div>
+
+            <div class="form-group">
+
+              <label>Daños visibles</label>
+
+              <textarea
+                class="dark-input"
+                formControlName="danosVisibles"
+                rows="3"
+                placeholder="Golpes, roturas, corrosión u otros daños...">
+              </textarea>
+
+            </div>
+
+            <div class="form-group">
+
+              <label>Accesorios entregados</label>
+
+              <textarea
+                class="dark-input"
+                formControlName="accesorios"
+                rows="2"
+                placeholder="Cable de alimentación, manual, adaptador...">
+              </textarea>
+
+              <span class="field-help">
+
+                Separa los accesorios mediante comas.
+                Si no hay accesorios, deja el campo vacío.
+
+              </span>
+
+            </div>
+
+          </div>
+
+          <!-- 04. GENERACIÓN DE ORDEN -->
+
+          <div class="form-section">
+
+            <div class="form-section-title">
+
+              <span class="section-number">04</span>
+
+              <h3>Generación de orden de servicio</h3>
+
+            </div>
+
+            <div class="info-box">
+
+              <strong>Generación automática</strong>
+
+              <p>
+                El sistema asignará el número de orden,
+                código de seguimiento, fecha de recepción,
+                estado inicial y usuario responsable.
+              </p>
+
+            </div>
+
+            <div class="form-actions">
+
+              <button
+                type="button"
+                class="btn-outline"
+                [disabled]="guardando || guardandoEquipo"
+                (click)="mostrarListado()">
+
+                Cancelar
+
+              </button>
+
+              <button
+                type="submit"
+                class="primary-action"
+                [disabled]="
+                  guardando ||
+                  guardandoEquipo ||
+                  cargandoEquipos ||
+                  !clienteSeleccionado ||
+                  !equipoSeleccionado ||
+                  mostrarNuevoEquipo ||
+                  recepcionForm.invalid ||
+                  equipoTieneOrdenActiva(equipoSeleccionado?.idEquipo)
+                ">
+
+                {{ guardando
+                  ? 'Generando orden...'
+                  : 'Generar orden de servicio' }}
+
+              </button>
+
+            </div>
+
+          </div>
+
+        </form>
+
+      </section>
+
+    </div>
+
+  }
+
+  <!-- ====================================== -->
+  <!-- VISTA 3: DETALLE DE ORDEN              -->
+  <!-- ====================================== -->
+
+  @if (vistaActual === 'detalle' && ordenActual) {
+
+    <section class="data-section fade-in">
+
+      <div class="section-header">
+
+        <div>
+
+          <h2>
+            Orden de servicio #{{ ordenActual.idOrdenServicio }}
+          </h2>
+
+          <p>Información general de la recepción.</p>
+
+        </div>
+
+        <span
+          class="status-chip"
+          [attr.data-estado]="ordenActual.idEstadoOrden">
+
+          {{ obtenerEstado(ordenActual.idEstadoOrden) }}
+
+        </span>
+
+      </div>
+
+      <div class="tracking-panel">
+
+        <span>Código de seguimiento</span>
+
+        <strong>
+          {{ ordenActual.codigoSeguimiento }}
+        </strong>
+
+        <p>
+          Código asignado para consultar el estado del servicio.
+        </p>
+
+      </div>
+
+      <div class="detail-grid">
+
+        <div class="detail-item">
+
+  <span>Cliente</span>
+
+  <strong>
+    {{ ordenActual.nombreCliente ||
+       obtenerNombreCliente(ordenActual.idCliente) }}
+  </strong>
+
+</div>
+
+       <div class="detail-item">
+
+  <span>Equipo</span>
+
+  <strong>
+    {{ ordenActual.nombreEquipo ||
+       obtenerNombreEquipo(ordenActual.idEquipo) }}
+  </strong>
+
+</div>
+
+        <div class="detail-item">
+
+          <span>Fecha de recepción</span>
+
+          <strong>
+            {{ ordenActual.fechaRecepcion | date:'dd/MM/yyyy HH:mm' }}
+          </strong>
+
+        </div>
+
+    <div class="detail-item">
+
+  <span>Registrado por</span>
+
+  <strong>
+    {{ ordenActual.nombreUsuarioRegistra ||
+       ('Usuario #' + ordenActual.idUsuarioRegistra) }}
+  </strong>
+
+</div>
+
+</div>
+
+<!-- HISTORIAL DE LA ORDEN -->
+
+<div class="form-section history-section">
+
+  <div class="history-header">
+
+    <div>
+      <h3>Historial de la orden</h3>
+
+      <p>
+        Registro cronológico de las operaciones realizadas.
+      </p>
+    </div>
+
+    <span class="history-count">
+      {{ historialServidor.length }} eventos
+    </span>
+
+  </div>
+
+  @if (cargandoHistorial) {
+
+    <p class="field-help">
+      Consultando historial...
+    </p>
+
+  } @else {
+
+    <div class="timeline">
+
+      @for (
+        historial of historialServidor;
+        track historial.idHistorial
+      ) {
+
+        <div class="timeline-item">
+
+          <div
+            class="timeline-dot"
+            [class.timeline-danger]="historial.idEstadoNuevo === 8">
+          </div>
+
+          <div class="timeline-content">
+
+            <span class="timeline-date">
+              {{ historial.fechaHora | date:'dd/MM/yyyy HH:mm' }}
+            </span>
+
+            <strong class="timeline-title">
+              {{ nombreAccion(historial.accion) }}
+            </strong>
+
+            <p class="timeline-description">
+              {{ historial.detalle }}
+            </p>
+
+            <div class="timeline-states">
+
+              @if (historial.idEstadoAnterior) {
+
+                <span
+                  class="status-chip"
+                  [attr.data-estado]="historial.idEstadoAnterior">
+
+                  {{ obtenerEstado(historial.idEstadoAnterior) }}
+
+                </span>
+
+                <span class="state-arrow">→</span>
+
+              }
+
+              @if (historial.idEstadoNuevo) {
+
+                <span
+                  class="status-chip"
+                  [attr.data-estado]="historial.idEstadoNuevo">
+
+                  {{ obtenerEstado(historial.idEstadoNuevo) }}
+
+                </span>
+
+              }
+
+            </div>
+
+            <span class="timeline-user">
+
+              Registrado por:
+              Usuario #{{ historial.idUsuario }}
+
+            </span>
+
+          </div>
+
+        </div>
+
+      } @empty {
+
+        <p class="field-help">
+          No hay registros de historial disponibles.
+        </p>
+
+      }
+
+    </div>
+
+  }
+
+</div>
+
+
+
+      <div class="form-actions">
+
+        <button
+          class="btn-outline"
+          (click)="mostrarListado()">
+
+          Volver al listado
+
+        </button>
+
+        <button
+          class="primary-action"
+          (click)="mostrarFormulario()">
+
+          + Nueva orden
+
+        </button>
+
+      </div>
+
+    </section>
+
+}
+
+  <footer class="page-footer">
+
+    Electromatic · Sistema de gestión de mantenimiento
+
+  </footer>
+
 </main>
-</body>
-</html>

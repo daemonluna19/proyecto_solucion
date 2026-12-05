@@ -58,7 +58,26 @@ export class ClienteService {
   listarSolicitudes(): Observable<any[]> {
     return this.http.get<any[]>(`${this.apiUrl}/solicitudes`);
   }
+// REACTIVAR CLIENTE
 
+reactivar(id: number): Observable<Cliente> {
+
+  return this.http.patch<Cliente>(
+    `${this.apiUrl}/${id}/reactivar`,
+    {}
+  );
+
+}
+
+// ELIMINAR CLIENTE DEFINITIVAMENTE
+
+eliminar(id: number): Observable<void> {
+
+  return this.http.delete<void>(
+    `${this.apiUrl}/${id}`
+  );
+
+}
   // Desactivar cliente
   desactivar(id: number): Observable<Cliente> {
     return this.http.patch<Cliente>(
