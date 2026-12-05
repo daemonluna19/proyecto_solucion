@@ -37,12 +37,13 @@ import java.util.Map;
         return Map.of("material",guardado,"movimiento",ingreso,"stockActual",stockInicial);
     }
     public BigDecimal stock(Long id){if(!materiales.existsById(id))throw new IllegalArgumentException("Material no encontrado.");BigDecimal q=movimientos.stockActual(id);return q==null?BigDecimal.ZERO:q;}
+    public Map<Long,BigDecimal> stockPorMaterial(){Map<Long,BigDecimal> r=new java.util.LinkedHashMap<>();for(Material m:materiales.findAll())r.put(m.getIdMaterial(),stock(m.getIdMaterial()));return r;}
     @Transactional public MovimientoInventario movimiento(MovimientoInventario m){
         if(m.getCantidad()==null)throw new IllegalArgumentException("La cantidad es obligatoria.");
         if(m.getJustificacion()==null||m.getJustificacion().isBlank())throw new IllegalArgumentException("Justificación obligatoria.");
         Material material=materiales.bloquearPorId(m.getIdMaterial()).orElseThrow(()->new IllegalArgumentException("Material no encontrado."));
         if(!List.of("INGRESO","SALIDA","AJUSTE").contains(m.getTipoMovimiento()))throw new IllegalArgumentException("Tipo de movimiento inválido.");
-        if(!"AJUSTE".equals(m.getTipoMovimiento())&&m.getCantidad().compareTo(BigDecimal.ZERO)==0)throw new IllegalArgumentException("La cantidad debe ser distinta de cero.");
+        if(m.getCantidad().compareTo(BigDecimal.ZERO)==0)throw new IllegalArgumentException("La cantidad debe ser distinta de cero. Para dejar el stock en cero registra una SALIDA por la cantidad actual.");
         if(m.getIdDetalleAtencion()!=null&&m.getIdDetalleCompra()!=null)throw new IllegalArgumentException("Un movimiento puede vincularse a una atención o a una compra, no a ambas.");
         if(m.getIdDetalleAtencion()!=null){if(!detallesAtencion.existsById(m.getIdDetalleAtencion()))throw new IllegalArgumentException("El detalle de atención indicado no existe.");if(!"SALIDA".equals(m.getTipoMovimiento()))throw new IllegalArgumentException("Un detalle de atención solo puede vincularse a un movimiento de tipo SALIDA.");}
         if(m.getIdDetalleCompra()!=null){if(!detallesCompra.existsById(m.getIdDetalleCompra()))throw new IllegalArgumentException("El detalle de compra indicado no existe.");if(!"INGRESO".equals(m.getTipoMovimiento()))throw new IllegalArgumentException("Un detalle de compra solo puede vincularse a un movimiento de tipo INGRESO.");}
