@@ -1,6 +1,7 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { timeout, take, finalize } from 'rxjs';
 import { ElectromaticApiService, MaterialApi, MovimientoInventarioApi, MovimientoInventarioRegistroApi, RequerimientoRepuestoApi, StockMaterialApi } from '../../services/electromatic-api.service';
 
 @Component({
@@ -8,10 +9,11 @@ import { ElectromaticApiService, MaterialApi, MovimientoInventarioApi, Movimient
   standalone: true,
   imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './almacen.html',
-  styleUrls: ['./almacen.css', '../cliente/cliente.css']
+  styleUrls: ['./almacen.css', '../cliente/cliente.css', './almacen.css']
 })
 export class Almacen implements OnInit {
   private api = inject(ElectromaticApiService);
+  private cdr = inject(ChangeDetectorRef);
   materialesServidor: MaterialApi[] = [];
   stockActualPorMaterial: Record<number, number> = {};
   movimientosServidor: MovimientoInventarioRegistroApi[] = [];
@@ -57,7 +59,7 @@ export class Almacen implements OnInit {
     this.api.materiales().subscribe({
       next: rows => {
         this.materialesServidor = rows;
-        rows.forEach(material => this.cargarStockMaterial(material.idMaterial));
+        this.cargarStocks(rows);
       },
       error: e => console.error('No se cargaron materiales:', e)
     });
@@ -76,6 +78,80 @@ export class Almacen implements OnInit {
     this.subTabActiva = tab;
     this.vistaActual = 'listado';
     this.mensajeProducto = '';
+    this.busqueda = '';
+    this.filtroSeleccionado = 'Todos';
+  }
+
+  // ---------- Búsqueda, filtros y resúmenes del listado ----------
+  busqueda = '';
+  filtroSeleccionado = 'Todos';
+
+  private norm(valor: unknown): string {
+    return String(valor ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+  }
+
+  get opcionesFiltro(): string[] {
+    if (this.subTabActiva === 'requerimientos') return ['Todos', 'PENDIENTE', 'EN_ATENCION', 'EN_COMPRA', 'ATENDIDO', 'CANCELADO'];
+    if (this.subTabActiva === 'inventario') return ['Todos', 'Stock bajo', 'REPUESTO', 'INSUMO', 'HERRAMIENTA'];
+    return ['Todos', 'INGRESO', 'SALIDA', 'AJUSTE'];
+  }
+
+  stockBajo(m: MaterialApi): boolean {
+    const stock = this.stockActualPorMaterial[m.idMaterial];
+    return stock !== undefined && stock <= Number(m.stockMinimo);
+  }
+
+  nombreMaterial(id: number): string {
+    const m = this.materialesServidor.find(x => x.idMaterial === id);
+    return m ? `${m.codigo} · ${m.nombre}` : String(id);
+  }
+
+  get requerimientosFiltrados(): RequerimientoRepuestoApi[] {
+    const q = this.norm(this.busqueda);
+    return this.requerimientosServidor.filter(r =>
+      (this.filtroSeleccionado === 'Todos' || r.estado === this.filtroSeleccionado) &&
+      (!q || this.norm([r.codigoRequerimiento, r.idOrdenServicio, r.prioridad, r.estado].join(' ')).includes(q)));
+  }
+
+  get materialesFiltrados(): MaterialApi[] {
+    const q = this.norm(this.busqueda);
+    return this.materialesServidor.filter(m =>
+      (this.filtroSeleccionado === 'Todos' ||
+        (this.filtroSeleccionado === 'Stock bajo' ? this.stockBajo(m) : m.tipo === this.filtroSeleccionado)) &&
+      (!q || this.norm([m.codigo, m.nombre, m.tipo].join(' ')).includes(q)));
+  }
+
+  get movimientosFiltrados(): MovimientoInventarioRegistroApi[] {
+    const q = this.norm(this.busqueda);
+    return this.movimientosServidor.filter(m =>
+      (this.filtroSeleccionado === 'Todos' || m.tipoMovimiento === this.filtroSeleccionado) &&
+      (!q || this.norm([this.nombreMaterial(m.idMaterial), m.justificacion, m.tipoMovimiento].join(' ')).includes(q)));
+  }
+
+  get totalFiltrados(): number {
+    if (this.subTabActiva === 'requerimientos') return this.requerimientosFiltrados.length;
+    if (this.subTabActiva === 'inventario') return this.materialesFiltrados.length;
+    return this.movimientosFiltrados.length;
+  }
+
+  get cantidadStockBajo(): number {
+    return this.materialesServidor.filter(m => this.stockBajo(m)).length;
+  }
+
+  get tarjetaUno(): number {
+    if (this.subTabActiva === 'requerimientos')
+      return this.requerimientosServidor.filter(r => ['PENDIENTE', 'EN_ATENCION', 'EN_COMPRA'].includes(r.estado)).length;
+    return this.movimientosServidor.filter(m => m.tipoMovimiento === 'INGRESO').length;
+  }
+
+  get tarjetaDos(): number {
+    if (this.subTabActiva === 'requerimientos')
+      return this.requerimientosServidor.filter(r => r.estado === 'ATENDIDO').length;
+    return this.movimientosServidor.filter(m => m.tipoMovimiento === 'SALIDA').length;
+  }
+
+  get requerimientosPendientes(): RequerimientoRepuestoApi[] {
+    return this.requerimientosServidor.filter(r => r.estado === 'PENDIENTE' || r.estado === 'EN_COMPRA');
   }
 
   mostrarFormularioProducto(): void {
@@ -86,16 +162,70 @@ export class Almacen implements OnInit {
   }
 
   guardarProducto(): void {
-    if (this.productoForm.invalid) { this.productoForm.markAllAsTouched(); this.mensajeProducto = 'Completa los datos y revisa que la cantidad inicial sea mayor que cero.'; this.exitoProducto = false; return; }
+    // Evita envíos duplicados mientras existe una petición en curso.
+    if (this.guardando) return;
+
+    if (this.productoForm.invalid) {
+      this.productoForm.markAllAsTouched();
+      this.mensajeProducto = 'Completa los datos y revisa que la cantidad inicial sea mayor que cero.';
+      this.exitoProducto = false;
+      return;
+    }
+
+    const formulario = this.productoForm.getRawValue();
+    const datos = {
+      ...formulario,
+      codigo: String(formulario.codigo ?? '').trim(),
+      nombre: String(formulario.nombre ?? '').trim(),
+      unidadMedida: String(formulario.unidadMedida ?? '').trim(),
+      stockMinimo: Number(formulario.stockMinimo),
+      stockInicial: Number(formulario.stockInicial),
+      justificacion: String(formulario.justificacion ?? '').trim()
+    };
+
+    if (!datos.codigo || !datos.nombre || !datos.unidadMedida || !datos.justificacion ||
+        !Number.isFinite(datos.stockInicial) || !Number.isFinite(datos.stockMinimo)) {
+      this.productoForm.markAllAsTouched();
+      this.mensajeProducto = 'Verifica los campos obligatorios y las cantidades ingresadas.';
+      this.exitoProducto = false;
+      return;
+    }
+
     this.guardando = true;
     this.mensajeProducto = '';
-    this.api.crearMaterial(this.productoForm.getRawValue()).subscribe({
-      next: response => {
-        const material = response.material;
-        this.materialesServidor = [...this.materialesServidor, material];
-        this.stockActualPorMaterial[material.idMaterial] = Number(response.stockActual);
-        this.movimientosServidor = [response.movimiento, ...this.movimientosServidor];
+    this.exitoProducto = false;
+
+    this.api.crearMaterial(datos).pipe(
+      // Si el backend no responde, se informa el problema en lugar de dejar el botón cargando.
+      timeout({ first: 15000 }),
+      // HttpClient normalmente completa solo; take(1) también cubre observables que no completan.
+      take(1),
+      // Siempre libera el estado, tanto en éxito como en error o timeout.
+      finalize(() => {
         this.guardando = false;
+        this.cdr.detectChanges();
+      })
+    ).subscribe({
+      next: response => {
+        // La respuesta HTTP ya llegó: libera el botón inmediatamente.
+        this.guardando = false;
+        const material = response?.material;
+
+        if (!material?.idMaterial) {
+          this.exitoProducto = false;
+          this.mensajeProducto = 'El servidor respondió, pero no devolvió el material registrado. Verifica el inventario antes de volver a enviarlo.';
+          return;
+        }
+
+        this.materialesServidor = [
+          ...this.materialesServidor.filter(m => m.idMaterial !== material.idMaterial),
+          material
+        ];
+        this.stockActualPorMaterial[material.idMaterial] = Number(response.stockActual ?? datos.stockInicial);
+        if (response.movimiento) {
+          this.movimientosServidor = [response.movimiento, ...this.movimientosServidor];
+        }
+
         this.subTabActiva = 'inventario';
         this.vistaActual = 'listado';
         this.exitoProducto = true;
@@ -104,7 +234,11 @@ export class Almacen implements OnInit {
       error: e => {
         this.guardando = false;
         this.exitoProducto = false;
-        this.mensajeProducto = e.error?.mensaje ?? 'No se pudo ingresar el producto.';
+        if (e?.name === 'TimeoutError') {
+          this.mensajeProducto = 'El servidor no respondió en 15 segundos. Verifica la conexión y revisa el inventario antes de intentar nuevamente.';
+        } else {
+          this.mensajeProducto = e?.error?.mensaje ?? e?.error?.message ?? 'No se pudo ingresar el producto. Revisa los datos y vuelve a intentarlo.';
+        }
       }
     });
   }
@@ -206,6 +340,13 @@ export class Almacen implements OnInit {
 
   verDetalle() {
     this.vistaActual = 'detalle';
+  }
+
+  private cargarStocks(materiales: MaterialApi[]): void {
+    this.api.stockTodos().subscribe({
+      next: mapa => Object.entries(mapa).forEach(([id, stock]) => this.stockActualPorMaterial[Number(id)] = Number(stock)),
+      error: () => materiales.forEach(m => this.cargarStockMaterial(m.idMaterial))
+    });
   }
 
   private cargarStockMaterial(idMaterial: number): void {

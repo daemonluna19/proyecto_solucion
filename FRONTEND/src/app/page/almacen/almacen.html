@@ -33,12 +33,22 @@
         <!-- BOTÓN DINÁMICO -->
         @if (vistaActual === 'listado') {
             @if (subTabActiva === 'requerimientos') {
-                <button class="primary-action" (click)="mostrarFormulario()">Atender requerimiento</button>
+                <button type="button" class="primary-action" (click)="mostrarFormulario()">
+                    Atender requerimiento
+                </button>
+            } @else if (subTabActiva === 'inventario') {
+                <button type="button" class="primary-action" (click)="mostrarFormularioProducto()">
+                    + Registrar producto
+                </button>
             } @else if (subTabActiva === 'movimientos') {
-                <button class="primary-action" (click)="mostrarFormularioMovimiento()">Ingresar movimiento</button>
+                <button type="button" class="primary-action" (click)="mostrarFormularioMovimiento()">
+                    Ingresar movimiento
+                </button>
             }
         } @else {
-            <button class="btn-outline" (click)="mostrarListado()">Volver al listado</button>
+            <button type="button" class="btn-outline" (click)="mostrarListado()">
+                Volver al listado
+            </button>
         }
     </div>
 
@@ -68,6 +78,15 @@
     <!-- ========================================== -->
     @if (vistaActual === 'listado') {
         <div class="vista-listado fade-in">
+            @if (mensajeProducto) {
+                <div class="alert mb-3"
+                     [class.alert-success]="exitoProducto"
+                     [class.alert-danger]="!exitoProducto"
+                     role="alert">
+                    {{ mensajeProducto }}
+                </div>
+            }
+
             <!-- Tarjetas de Resumen -->
             <div class="stats-grid">
                 <div class="stat-card">
@@ -77,14 +96,19 @@
                     </h3>
                     <p class="stat-value">{{ totalRegistrosActuales }}</p>
                 </div>
-                @if (subTabActiva !== 'inventario') {
+                @if (subTabActiva === 'inventario') {
                     <div class="stat-card">
-                        <h3 class="stat-title">En proceso</h3>
-                        <p class="stat-value">0</p>
+                        <h3 class="stat-title">Con stock bajo</h3>
+                        <p class="stat-value">{{ cantidadStockBajo }}</p>
+                    </div>
+                } @else {
+                    <div class="stat-card">
+                        <h3 class="stat-title">{{ subTabActiva === 'requerimientos' ? 'En proceso' : 'Ingresos' }}</h3>
+                        <p class="stat-value">{{ tarjetaUno }}</p>
                     </div>
                     <div class="stat-card">
-                        <h3 class="stat-title">Completados</h3>
-                        <p class="stat-value">0</p>
+                        <h3 class="stat-title">{{ subTabActiva === 'requerimientos' ? 'Completados' : 'Salidas' }}</h3>
+                        <p class="stat-value">{{ tarjetaDos }}</p>
                     </div>
                 }
             </div>
@@ -95,9 +119,11 @@
                     <h3>{{ subTabActiva === 'requerimientos' ? 'Requerimientos' : 
                              (subTabActiva === 'inventario' ? 'Inventario de repuestos' : 'Movimiento de material') }}</h3>
                     <div class="data-filters">
-                        <input type="text" placeholder="Buscar código, equipo o seguimiento...">
-                        <select>
-                            <option>Todos</option>
+                        <input type="text" placeholder="Buscar código, nombre o justificación..." [value]="busqueda" (input)="busqueda = $any($event.target).value">
+                        <select [value]="filtroSeleccionado" (change)="filtroSeleccionado = $any($event.target).value">
+                            @for (o of opcionesFiltro; track o) {
+                                <option [value]="o">{{ o }}</option>
+                            }
                         </select>
                     </div>
                 </div>
@@ -139,25 +165,25 @@
                         </thead>
                         <tbody>
                           @if (subTabActiva === 'requerimientos') {
-                            @for (r of requerimientosServidor; track r.idRequerimiento) {
+                            @for (r of requerimientosFiltrados; track r.idRequerimiento) {
                               <tr>
                                 <td>{{ r.idRequerimiento }}</td><td>{{ r.idOrdenServicio }}</td><td>{{ r.idUsuarioSolicita }}</td><td>{{ r.codigoRequerimiento }}</td><td>{{ r.fechaSolicitud }}</td><td>{{ r.prioridad }}</td><td>{{ r.estado }}</td>
                               </tr>
                             } @empty { <tr><td colspan="7">No hay requerimientos.</td></tr> }
                           } @else if (subTabActiva === 'inventario') {
-                            @for (m of materialesServidor; track m.idMaterial) {
+                            @for (m of materialesFiltrados; track m.idMaterial) {
                               <tr>
                                 <td>{{ m.idMaterial }}</td>
                                 <td>{{ m.codigo }}</td>
                                 <td>{{ m.nombre }}</td>
                                 <td>{{ m.tipo }}</td>
                                 <td>{{ m.unidadMedida }}</td>
-                                <td>{{ stockActualPorMaterial[m.idMaterial] ?? '…' }}</td>
+                                <td [style.color]="stockBajo(m) ? '#ff6b6b' : null" [style.fontWeight]="stockBajo(m) ? '700' : null">{{ stockActualPorMaterial[m.idMaterial] ?? '…' }}{{ stockBajo(m) ? ' ⚠ bajo' : '' }}</td>
                                 <td>{{ m.stockMinimo }}</td>
                               </tr>
                             } @empty { <tr><td colspan="7">No hay materiales.</td></tr> }
                           } @else {
-                            @for (m of movimientosServidor; track m.idMovimiento) {
+                            @for (m of movimientosFiltrados; track m.idMovimiento) {
                               <tr>
                                 <td>{{ m.idMovimiento }}</td>
                                 <td>{{ m.idMaterial }}</td>
@@ -174,7 +200,7 @@
                 </div>
 
                 <div class="data-footer">
-                    {{ totalRegistrosActuales }} de {{ totalRegistrosActuales }}
+                    {{ totalFiltrados }} de {{ totalRegistrosActuales }}
                     registros · Datos consultados desde la base de datos
                 </div>
             </div>
@@ -193,8 +219,13 @@
                 
                 <div class="row g-3 mb-3">
                     <div class="col-md-6">
-                        <label class="custom-label">ID de requerimiento pendiente *</label>
-                        <input type="number" min="1" class="form-control dark-input" formControlName="idRequerimiento" placeholder="ID numérico">
+                        <label class="custom-label">Requerimiento pendiente *</label>
+                        <select class="form-control dark-input" formControlName="idRequerimiento">
+                            <option value="">Selecciona un requerimiento</option>
+                            @for (r of requerimientosPendientes; track r.idRequerimiento) {
+                                <option [value]="r.idRequerimiento">{{ r.codigoRequerimiento }} · orden {{ r.idOrdenServicio }} · {{ r.prioridad }} · {{ r.estado }}</option>
+                            }
+                        </select>
                     </div>
                 </div>
 
@@ -216,6 +247,158 @@
                 </div>
             </form>
         </div>
+    }
+
+    @else if (vistaActual === 'producto') {
+        <!-- FORMULARIO REDISEÑADO: NUEVO PRODUCTO -->
+        <section class="product-page fade-in">
+            <div class="product-form-shell">
+                <div class="product-form-heading">
+                    <div class="product-heading-icon">＋</div>
+                    <div>
+                        <div class="product-eyebrow">GESTIÓN DE INVENTARIO</div>
+                        <h2>Registrar nuevo producto</h2>
+                        <p>Ingresa la información del material y define las existencias iniciales.</p>
+                    </div>
+                </div>
+
+                <form [formGroup]="productoForm" (ngSubmit)="guardarProducto()" novalidate>
+                    <div class="product-form-section">
+                        <div class="product-section-title">
+                            <span class="product-section-number">01</span>
+                            <div>
+                                <h3>Información del producto</h3>
+                                <p>Identificación y clasificación del material.</p>
+                            </div>
+                        </div>
+
+                        <div class="product-fields-grid">
+                            <div class="product-field">
+                                <label for="producto-id">ID de material</label>
+                                <input id="producto-id" class="form-control product-input"
+                                       value="Se genera automáticamente" readonly>
+                                <small>Asignado por el sistema al registrar.</small>
+                            </div>
+
+                            <div class="product-field">
+                                <label for="producto-codigo">Código <span>*</span></label>
+                                <input id="producto-codigo" class="form-control product-input"
+                                       formControlName="codigo" maxlength="30"
+                                       placeholder="Ej. REP-001"
+                                       [class.is-invalid]="productoForm.get('codigo')?.touched && productoForm.get('codigo')?.invalid">
+                                @if (productoForm.get('codigo')?.touched && productoForm.get('codigo')?.invalid) {
+                                    <small class="product-error">Ingresa un código de hasta 30 caracteres.</small>
+                                }
+                            </div>
+
+                            <div class="product-field product-field-wide">
+                                <label for="producto-nombre">Nombre del producto <span>*</span></label>
+                                <input id="producto-nombre" class="form-control product-input"
+                                       formControlName="nombre" maxlength="150"
+                                       placeholder="Ej. Filtro de aire, rodamiento, cable eléctrico"
+                                       [class.is-invalid]="productoForm.get('nombre')?.touched && productoForm.get('nombre')?.invalid">
+                                @if (productoForm.get('nombre')?.touched && productoForm.get('nombre')?.invalid) {
+                                    <small class="product-error">El nombre es obligatorio (máximo 150 caracteres).</small>
+                                }
+                            </div>
+
+                            <div class="product-field">
+                                <label for="producto-tipo">Tipo de material <span>*</span></label>
+                                <select id="producto-tipo" class="form-control product-input" formControlName="tipo">
+                                    <option value="REPUESTO">Repuesto</option>
+                                    <option value="INSUMO">Insumo</option>
+                                    <option value="HERRAMIENTA">Herramienta</option>
+                                </select>
+                            </div>
+
+                            <div class="product-field">
+                                <label for="producto-unidad">Unidad de medida <span>*</span></label>
+                                <input id="producto-unidad" class="form-control product-input"
+                                       formControlName="unidadMedida" maxlength="15"
+                                       placeholder="Ej. unidad, metro, litro"
+                                       [class.is-invalid]="productoForm.get('unidadMedida')?.touched && productoForm.get('unidadMedida')?.invalid">
+                                @if (productoForm.get('unidadMedida')?.touched && productoForm.get('unidadMedida')?.invalid) {
+                                    <small class="product-error">Indica una unidad de medida (máximo 15 caracteres).</small>
+                                }
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="product-form-section">
+                        <div class="product-section-title">
+                            <span class="product-section-number">02</span>
+                            <div>
+                                <h3>Control de existencias</h3>
+                                <p>Define la cantidad inicial y el nivel mínimo de inventario.</p>
+                            </div>
+                        </div>
+
+                        <div class="product-fields-grid">
+                            <div class="product-field">
+                                <label for="producto-stock-inicial">Stock inicial <span>*</span></label>
+                                <input id="producto-stock-inicial" type="number" min="0.01" step="0.01"
+                                       class="form-control product-input"
+                                       formControlName="stockInicial" placeholder="Ej. 10"
+                                       [class.is-invalid]="productoForm.get('stockInicial')?.touched && productoForm.get('stockInicial')?.invalid">
+                                @if (productoForm.get('stockInicial')?.touched && productoForm.get('stockInicial')?.invalid) {
+                                    <small class="product-error">El stock inicial debe ser mayor que cero.</small>
+                                }
+                            </div>
+
+                            <div class="product-field">
+                                <label for="producto-stock-minimo">Stock mínimo <span>*</span></label>
+                                <input id="producto-stock-minimo" type="number" min="0" step="0.01"
+                                       class="form-control product-input"
+                                       formControlName="stockMinimo" placeholder="Ej. 3"
+                                       [class.is-invalid]="productoForm.get('stockMinimo')?.touched && productoForm.get('stockMinimo')?.invalid">
+                                @if (productoForm.get('stockMinimo')?.touched && productoForm.get('stockMinimo')?.invalid) {
+                                    <small class="product-error">El stock mínimo no puede ser negativo.</small>
+                                }
+                            </div>
+
+                            <div class="product-field product-field-wide">
+                                <label for="producto-justificacion">Justificación del ingreso inicial <span>*</span></label>
+                                <textarea id="producto-justificacion" rows="3"
+                                          class="form-control product-input product-textarea"
+                                          formControlName="justificacion"
+                                          placeholder="Describe el motivo del registro inicial..."
+                                          [class.is-invalid]="productoForm.get('justificacion')?.touched && productoForm.get('justificacion')?.invalid"></textarea>
+                                @if (productoForm.get('justificacion')?.touched && productoForm.get('justificacion')?.invalid) {
+                                    <small class="product-error">La justificación es obligatoria.</small>
+                                }
+                            </div>
+                        </div>
+                    </div>
+
+                    @if (mensajeProducto) {
+                        <div class="product-feedback" [class.product-feedback-success]="exitoProducto"
+                             [class.product-feedback-error]="!exitoProducto" role="alert">
+                            <span>{{ exitoProducto ? '✓' : '!' }}</span>
+                            {{ mensajeProducto }}
+                        </div>
+                    }
+
+                    <div class="product-form-footer">
+                        <div class="product-required-note"><span>*</span> Campos obligatorios</div>
+                        <div class="product-form-actions">
+                            <button type="button" class="btn-outline product-cancel"
+                                    [disabled]="guardando" (click)="mostrarListado()">
+                                Cancelar
+                            </button>
+                            <button type="submit" class="primary-action product-save"
+                                    [disabled]="guardando || productoForm.invalid">
+                                @if (guardando) {
+                                    <span class="product-spinner" aria-hidden="true"></span>
+                                    Guardando...
+                                } @else {
+                                    Registrar producto
+                                }
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </section>
     }
 
     @else if (vistaActual === 'formularioMovimiento') {
@@ -340,4 +523,6 @@
             </div>
         </div>
     }
+
+
 </main>

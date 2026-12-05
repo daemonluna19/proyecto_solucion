@@ -46,6 +46,11 @@ public class AlmacenController {
                 texto(b, "justificacion"));
     }
 
+    @GetMapping("/materiales/stock")
+    public Map<Long, BigDecimal> stockTodos() {
+        return service.stockPorMaterial();
+    }
+
     @GetMapping("/materiales/{id}/stock")
     public Map<String, Object> stock(@PathVariable Long id) {
         return Map.of("idMaterial", id, "stockActual", service.stock(id));

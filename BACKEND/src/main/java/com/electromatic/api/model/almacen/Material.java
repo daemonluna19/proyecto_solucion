@@ -13,7 +13,7 @@ public class Material {
     private String codigo;
     @Column(name = "nombre", nullable = false, length = 150)
     private String nombre;
-    @Column(name = "tipo", nullable = false, length = 10)
+    @Column(name = "tipo", nullable = false, length = 15)
     private String tipo;
     @Column(name = "unidad_medida", nullable = false, length = 15)
     private String unidadMedida;

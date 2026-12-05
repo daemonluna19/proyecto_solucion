@@ -85,7 +85,18 @@ public class AlmacenInventarioService {
         BigDecimal q = movimientos.stockActual(id);
         return q == null ? BigDecimal.ZERO : q;
     }
+public Map<Long, BigDecimal> stockPorMaterial() {
+    Map<Long, BigDecimal> resultado = new java.util.LinkedHashMap<>();
 
+    for (Material material : materiales.findAll()) {
+        resultado.put(
+            material.getIdMaterial(),
+            stock(material.getIdMaterial())
+        );
+    }
+
+    return resultado;
+}
     @Transactional
     public MovimientoInventario movimiento(MovimientoInventario m) {
         if (m.getCantidad() == null)
