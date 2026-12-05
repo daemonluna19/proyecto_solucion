@@ -20,21 +20,20 @@ public class CorsConfig implements WebMvcConfigurer {
     public void addCorsMappings(CorsRegistry registry) {
 
         registry.addMapping("/api/**")
-            .allowedOrigins("http://localhost:4200")
-            .allowedMethods(
-                "GET", "POST", "PUT",
-                "PATCH", "DELETE", "OPTIONS"
-            )
-            .allowedHeaders("*")
-            .exposedHeaders("Authorization")
-            .allowCredentials(true)
-            .maxAge(3600);
+                .allowedOrigins("http://localhost:4200")
+                .allowedMethods(
+                        "GET", "POST", "PUT",
+                        "PATCH", "DELETE", "OPTIONS")
+                .allowedHeaders("*")
+                .exposedHeaders("Authorization")
+                .allowCredentials(true)
+                .maxAge(3600);
     }
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
 
         registry.addInterceptor(authorizationInterceptor)
-            .addPathPatterns("/api/**");
+                .addPathPatterns("/api/**");
     }
 }

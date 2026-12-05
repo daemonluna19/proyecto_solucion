@@ -14,10 +14,15 @@ export class Administracion implements OnInit {
   private api = inject(ElectromaticApiService);
   proveedoresServidor: any[] = [];
   solicitudesCompraServidor: any[] = [];
+  cotizacionesServidor: any[] = [];
+  ordenesCompraServidor: any[] = [];
+  requerimientosServidor: any[] = [];
+  comprobantesServidor: any[] = [];
+  garantiasServidor: any[] = [];
   pagosServidor: any[] = [];
   entregasServidor: any[] = [];
   vistaActual: string = 'listado'; // Estados: 'listado', 'formularioCompra', 'formularioComprobante', 'formularioGarantia', 'detalle'
-  subTabActiva: string = 'compras'; 
+  subTabActiva: string = 'compras';
   modoEdicion: boolean = false;
   itemActual: any = null;
 
@@ -53,6 +58,11 @@ export class Administracion implements OnInit {
   ngOnInit(): void {
     this.api.proveedores().subscribe({ next: rows => this.proveedoresServidor = rows as any[], error: e => console.error('No se cargaron proveedores:', e) });
     this.api.solicitudesCompra().subscribe({ next: rows => this.solicitudesCompraServidor = rows as any[], error: e => console.error('No se cargaron solicitudes de compra:', e) });
+    this.api.cotizaciones().subscribe({ next: rows => this.cotizacionesServidor = rows, error: e => console.error('No se cargaron cotizaciones:', e) });
+    this.api.ordenesCompra().subscribe({ next: rows => this.ordenesCompraServidor = rows as any[], error: e => console.error('No se cargaron órdenes de compra:', e) });
+    this.api.requerimientos().subscribe({ next: rows => this.requerimientosServidor = rows as any[], error: e => console.error('No se cargaron requerimientos:', e) });
+    this.api.comprobantes().subscribe({ next: rows => this.comprobantesServidor = rows as any[], error: e => console.error('No se cargaron comprobantes:', e) });
+    this.api.garantias().subscribe({ next: rows => this.garantiasServidor = rows as any[], error: e => console.error('No se cargaron garantías:', e) });
     this.api.pagos().subscribe({ next: rows => this.pagosServidor = rows as any[], error: e => console.error('No se cargaron pagos:', e) });
     this.api.entregas().subscribe({ next: rows => this.entregasServidor = rows as any[], error: e => console.error('No se cargaron entregas:', e) });
   }
@@ -61,6 +71,20 @@ export class Administracion implements OnInit {
     this.subTabActiva = tab;
     this.vistaActual = 'listado';
   }
+
+  get registrosActuales(): any[] {
+    if (this.subTabActiva === 'compras') return this.ordenesCompraServidor;
+    if (this.subTabActiva === 'requerimientos') return this.requerimientosServidor;
+    if (this.subTabActiva === 'comprobantes') return this.comprobantesServidor;
+    if (this.subTabActiva === 'garantias') return this.garantiasServidor;
+    return this.entregasServidor;
+  }
+
+  get enProceso(): number {
+    return this.registrosActuales.filter(x => !['RECIBIDA', 'EMITIDO', 'ENTREGADA', 'ACTIVA'].includes(String(x.estado ?? x.resultado ?? '').toUpperCase())).length;
+  }
+
+  get completados(): number { return this.registrosActuales.length - this.enProceso; }
 
   mostrarListado() {
     this.vistaActual = 'listado';

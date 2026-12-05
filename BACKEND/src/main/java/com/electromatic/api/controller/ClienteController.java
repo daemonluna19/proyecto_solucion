@@ -66,7 +66,6 @@ public class ClienteController {
      * un intento anterior.
      */
     @PostMapping("/solicitudes")
-    @Transactional
     public ResponseEntity<Map<String, Object>> registrarSolicitud(@RequestBody Map<String, Object> body,
             HttpServletRequest request) {
         Cliente solicitado = adapt(body);

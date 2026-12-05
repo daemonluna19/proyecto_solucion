@@ -1,10 +1,11 @@
 package com.electromatic.api.controller;
 
+import com.electromatic.api.service.DiagnosticoService;
 import com.electromatic.api.model.tecnica.*;
 import com.electromatic.api.repository.tecnica.*;
 import com.electromatic.api.service.MantenimientoService;
 import com.electromatic.api.service.RequerimientoService;
-import com.electromatic.api.repository.tecnica.RequerimientoRepuestoRepository;
+
 import java.math.BigDecimal;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -16,18 +17,26 @@ import jakarta.servlet.http.HttpServletRequest;
 @RequestMapping("/api/tecnico")
 public class TecnicoController {
     private final DiagnosticoRepository diagnosticos;
+    private final DiagnosticoService diagnosticoService;
     private final MantenimientoRepository mantenimientos;
     private final MantenimientoService service;
     private final RequerimientoService requerimientoService;
     private final RequerimientoRepuestoRepository requerimientos;
 
-    public TecnicoController(DiagnosticoRepository d, MantenimientoRepository m, MantenimientoService s,
-            RequerimientoService rs, RequerimientoRepuestoRepository rr) {
+    public TecnicoController(
+            DiagnosticoRepository d,
+            MantenimientoRepository m,
+            MantenimientoService s,
+            RequerimientoService rs,
+            RequerimientoRepuestoRepository rr,
+            DiagnosticoService ds) {
+
         diagnosticos = d;
         mantenimientos = m;
         service = s;
         requerimientoService = rs;
         requerimientos = rr;
+        diagnosticoService = ds;
     }
 
     @GetMapping("/diagnosticos")
@@ -37,9 +46,22 @@ public class TecnicoController {
 
     @PostMapping("/diagnosticos")
     @ResponseStatus(HttpStatus.CREATED)
-    public Diagnostico diagnostico(@RequestBody Diagnostico d, HttpServletRequest request) {
-        d.setIdUsuarioTecnico((Long) request.getAttribute("idUsuarioAutenticado"));
-        return service.registrarDiagnostico(d);
+    public Diagnostico diagnostico(
+            @RequestBody Diagnostico d,
+            HttpServletRequest request) {
+
+        d.setIdUsuarioTecnico(
+                (Long) request.getAttribute(
+                        "idUsuarioAutenticado"));
+
+        return diagnosticoService.registrar(d);
+    }
+
+    @GetMapping("/ordenes/{id}/diagnostico")
+    public Diagnostico obtenerDiagnostico(
+            @PathVariable Long id) {
+
+        return diagnosticoService.obtenerPorOrden(id);
     }
 
     @GetMapping("/mantenimientos")

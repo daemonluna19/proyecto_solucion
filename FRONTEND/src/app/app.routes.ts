@@ -61,7 +61,7 @@ export const routes: Routes = [
     component: Administracion,
     canActivate: [permissionGuard],
     data: {
-      permisos: ['USUARIOS_GESTIONAR'],
+      permisos: ['COMPRAS_GESTIONAR', 'ENTREGA_GESTIONAR'],
       modulo: 'Administración'
     }
   },
@@ -81,7 +81,7 @@ export const routes: Routes = [
     component: Almacen,
     canActivate: [permissionGuard],
     data: {
-      permisos: ['ALMACEN_GESTIONAR','COMPRAS_GESTIONAR','INVENTARIO_STOCK_NEGATIVO'],
+      permiso: 'ALMACEN_GESTIONAR',
       modulo: 'Almacén'
     }
   },

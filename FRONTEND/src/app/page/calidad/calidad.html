@@ -105,8 +105,8 @@
                                         <div class="id-main" >{{ orden.codigo }}</div>
                                         <div class="id-sub">{{ orden.seguimiento }}</div>
                                     </td>
-                    <td>Cliente #{{ orden.idCliente }}</td>
-                    <td>Equipo #{{ orden.idEquipo }}</td>
+                    <td>{{ nombreCliente(orden.idCliente) }}</td>
+                    <td>{{ nombreEquipo(orden.idEquipo) }}</td>
                                     <td>{{ orden.estado }}</td>
                                     <td>
                                         <button class="btn-outline" (click)="verDetalle(orden)">Ver y gestionar</button>
@@ -118,7 +118,7 @@
                 </div>
 
                 <div class="data-footer">
-                    2 de 2 registros · Información compartida localmente
+                    {{ listaOrdenesCalidad.length }} registros · Datos consultados desde la base de datos
                 </div>
             </div>
         </div>
@@ -135,9 +135,9 @@
                 <div class="row mb-4">
                     <div class="col-md-8">
                         <div class="text-primary fw-bold mb-1" style="font-size: 0.85rem; letter-spacing: 0.5px;">{{ ordenActual?.codigo || 'OS-MWEL6073-UUM' }}</div>
-                        <h2 class="fw-bold text-white mb-1 mt-2" style="font-size: 1.5rem;">{{ ordenActual?.cliente || 'Adriano' }}</h2>
+                        <h2 class="fw-bold text-white mb-1 mt-2" style="font-size: 1.5rem;">{{ nombreCliente(ordenActual?.idCliente) }}</h2>
                         <div class="text-subtitle-light" style="font-size: 0.85rem;">
-                            {{ ordenActual?.estado || 'En calidad' }} · 13/11/2026, 1:18:43 a. m.
+                            {{ ordenActual?.estado || 'En calidad' }} · {{ ordenActual?.fechaRecepcion || 'Fecha no disponible' }}
                         </div>
                     </div>
                     <div class="col-md-4 d-flex justify-content-md-end justify-content-start align-items-start gap-2 mt-3 mt-md-0">
@@ -163,37 +163,37 @@
                 <div class="row g-4 mb-5">
                     <div class="col-md-4">
                         <div class="detail-label">Nombre del cliente</div>
-                        <div class="text-white mt-1" style="font-size: 0.95rem;">{{ ordenActual?.cliente || 'Adriano' }}</div>
+                        <div class="text-white mt-1" style="font-size: 0.95rem;">{{ nombreCliente(ordenActual?.idCliente) }}</div>
                     </div>
                     <div class="col-md-4">
                         <div class="detail-label">Teléfono</div>
-                        <div class="text-white mt-1" style="font-size: 0.95rem;">908583142</div>
+                        <div class="text-white mt-1" style="font-size: 0.95rem;">Registrado en ficha del cliente</div>
                     </div>
                     <div class="col-md-4">
                         <div class="detail-label">Equipo</div>
-                        <div class="text-white mt-1" style="font-size: 0.95rem;">{{ ordenActual?.equipo || 'Motorola G54 5G' }}</div>
+                        <div class="text-white mt-1" style="font-size: 0.95rem;">{{ nombreEquipo(ordenActual?.idEquipo) }}</div>
                     </div>
 
                     <div class="col-md-4">
                         <div class="detail-label">Número de serie</div>
-                        <div class="text-white mt-1" style="font-size: 0.95rem;">0001110002203</div>
+                        <div class="text-white mt-1" style="font-size: 0.95rem;">Equipo #{{ ordenActual?.idEquipo }}</div>
                     </div>
                     <div class="col-md-4">
                         <div class="detail-label">Motivo de la solicitud</div>
-                        <div class="text-white mt-1" style="font-size: 0.95rem;">Descarga de batería muy rápida</div>
+                        <div class="text-white mt-1" style="font-size: 0.95rem;">{{ ordenActual?.motivoSolicitud || 'Consultar diagnóstico técnico' }}</div>
                     </div>
                     <div class="col-md-4">
                         <div class="detail-label">Estado físico del equipo</div>
-                        <div class="text-white mt-1" style="font-size: 0.95rem;">Se por fuera bien</div>
+                        <div class="text-white mt-1" style="font-size: 0.95rem;">{{ ordenActual?.condicionFisica || 'Sin dato' }}</div>
                     </div>
 
                     <div class="col-md-4">
                         <div class="detail-label">Accesorios recibidos</div>
-                        <div class="text-white mt-1" style="font-size: 0.95rem;">solo el equipo movil</div>
+                        <div class="text-white mt-1" style="font-size: 0.95rem;">{{ ordenActual?.accesorios || 'Sin accesorios registrados' }}</div>
                     </div>
                     <div class="col-md-4">
                         <div class="detail-label">Técnico asignado</div>
-                        <div class="text-white mt-1" style="font-size: 0.95rem;">Pepito</div>
+                        <div class="text-white mt-1" style="font-size: 0.95rem;">Registrado en el mantenimiento</div>
                     </div>
                     <div class="col-md-4">
                         <div class="detail-label">Comunicación al cliente</div>
@@ -206,11 +206,11 @@
                     </div>
                     <div class="col-md-4">
                         <div class="detail-label">Inspección del equipo</div>
-                        <div class="text-white mt-1" style="font-size: 0.95rem;">asdasd</div>
+                        <div class="text-white mt-1" style="font-size: 0.95rem;">{{ ordenActual?.condicionFisica || 'Sin dato' }}</div>
                     </div>
                     <div class="col-md-4">
                         <div class="detail-label">Diagnóstico</div>
-                        <div class="text-white mt-1" style="font-size: 0.95rem;">asdasdasd</div>
+                        <div class="text-white mt-1" style="font-size: 0.95rem;">Validado antes del ingreso a Calidad</div>
                     </div>
 
                     <div class="col-md-4">
@@ -219,11 +219,11 @@
                     </div>
                     <div class="col-md-4">
                         <div class="detail-label">Componentes revisados / falla identificada</div>
-                        <div class="text-white mt-1" style="font-size: 0.95rem;">asdasd</div>
+                        <div class="text-white mt-1" style="font-size: 0.95rem;">Registrado por el área Técnica</div>
                     </div>
                     <div class="col-md-4">
                         <div class="detail-label">Limpieza y ajustes</div>
-                        <div class="text-white mt-1" style="font-size: 0.95rem;">asdasda</div>
+                        <div class="text-white mt-1" style="font-size: 0.95rem;">Registrado por el área Técnica</div>
                     </div>
 
                     <div class="col-md-4">
@@ -232,7 +232,7 @@
                     </div>
                     <div class="col-md-4">
                         <div class="detail-label">Trabajo realizado</div>
-                        <div class="text-white mt-1" style="font-size: 0.95rem;">asdasd</div>
+                        <div class="text-white mt-1" style="font-size: 0.95rem;">Pendiente de evaluación de calidad</div>
                     </div>
                     <div class="col-md-4">
                         <div class="detail-label">¿Funciona correctamente?</div>
@@ -250,7 +250,7 @@
                 </div>
 
                 <div class="text-subtitle-light pt-2" style="font-size: 0.85rem;">
-                    Documentos vinculados: 0 requerimientos · 0 comprobantes · 0 garantías.
+                    Evaluaciones anteriores: {{ evaluacionesOrden(ordenActual?.idOrdenServicio).length }} · Se conserva el historial completo de rechazos y aprobaciones.
                 </div>
                 
             </div>

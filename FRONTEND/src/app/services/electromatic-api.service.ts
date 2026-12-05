@@ -52,6 +52,7 @@ export class ElectromaticApiService {
   solicitudesCompra() { return this.http.get(`${this.api}/administracion/solicitudes-compra`); }
   crearSolicitudCompra(datos: unknown) { return this.http.post(`${this.api}/administracion/solicitudes-compra`, datos); }
   crearCotizacion(datos: unknown) { return this.http.post(`${this.api}/administracion/cotizaciones`, datos); }
+  cotizaciones() { return this.http.get<any[]>(`${this.api}/administracion/cotizaciones`); }
   aceptarCotizacion(id: number) { return this.http.patch(`${this.api}/administracion/cotizaciones/${id}/aceptar`, {}); }
   ordenesCompra() { return this.http.get(`${this.api}/administracion/ordenes-compra`); }
   crearOrdenCompra(datos: unknown) { return this.http.post(`${this.api}/administracion/ordenes-compra`, datos); }

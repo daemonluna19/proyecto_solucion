@@ -16,6 +16,8 @@ export class Calidad implements OnInit {
   checklistsServidor: any[] = [];
   evaluacionesServidor: any[] = [];
   criteriosServidor: any[] = [];
+  clientesServidor: any[] = [];
+  equiposServidor: any[] = [];
   vistaActual: string = 'listado'; // 'listado', 'detalle', 'formulario'
   modoEdicion: boolean = false;
   ordenActual: any = null;
@@ -36,8 +38,22 @@ export class Calidad implements OnInit {
   ngOnInit(): void {
     this.api.checklists().subscribe({ next: rows => this.checklistsServidor = rows as any[], error: e => console.error('No se cargaron checklists:', e) });
     this.api.evaluaciones().subscribe({ next: rows => this.evaluacionesServidor = rows as any[], error: e => console.error('No se cargaron evaluaciones:', e) });
+    this.api.clientes().subscribe({ next: rows => this.clientesServidor = rows as any[], error: e => console.error('No se cargaron clientes:', e) });
+    this.api.equipos().subscribe({ next: rows => this.equiposServidor = rows as any[], error: e => console.error('No se cargaron equipos:', e) });
     this.api.ordenes().subscribe({ next: rows => this.listaOrdenesCalidad = rows.filter(x => x.idEstadoOrden === 5).map(x => ({ ...x, codigo: x.codigoSeguimiento, seguimiento: x.codigoSeguimiento, estado: 'En calidad' })), error: e => console.error('No se cargaron órdenes para calidad:', e) });
   }
+
+  nombreCliente(id: number): string {
+    const c = this.clientesServidor.find(x => Number(x.idCliente) === Number(id));
+    return c ? ([c.nombres, c.apellidos].filter(Boolean).join(' ') || c.razonSocial || `Cliente #${id}`) : `Cliente #${id}`;
+  }
+
+  nombreEquipo(id: number): string {
+    const e = this.equiposServidor.find(x => Number(x.idEquipo) === Number(id));
+    return e ? ([e.marca, e.modelo].filter(Boolean).join(' ') || e.numeroSerie || `Equipo #${id}`) : `Equipo #${id}`;
+  }
+
+  evaluacionesOrden(id: number): any[] { return this.evaluacionesServidor.filter(x => Number(x.idOrdenServicio) === Number(id)); }
 
   mostrarListado() {
     this.vistaActual = 'listado';

@@ -1,134 +1,358 @@
-import { Component, OnInit, inject } from '@angular/core';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { ElectromaticApiService } from '../../services/electromatic-api.service';
-
-interface RequerimientoTecnico {
-  codigo: string;
-  ordenServicio: string | null;
-  repuestoRequerido: string | null;
-  cantidadSolicitada: number | string | null;
-  motivoEspecificaciones: string | null;
-  solicitadoEn: string;
-}
-
+import { Observable, finalize } from 'rxjs';
+import { ElectromaticApiService, OrdenServicioApi } from '../../services/electromatic-api.service';
+import {
+  TecnicoService,
+  Diagnostico,
+  Mantenimiento,
+  Requerimiento,
+  Material,
+} from '../../services/tecnico.service';
 @Component({
   selector: 'app-tecnico',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink],
   templateUrl: './tecnico.html',
-  styleUrls: ['./tecnico.css', '../cliente/cliente.css']
+  styleUrls: ['./tecnico.css'],
 })
 export class Tecnico implements OnInit {
   private api = inject(ElectromaticApiService);
-  diagnosticosServidor: any[] = [];
-  requerimientosServidor: any[] = [];
-  ordenesServidor: any[] = [];
-  vistaActual: string = 'listado'; 
-  subTabActiva: string = 'ordenes';
-  modoEdicion: boolean = false;
-  
-  // Variables para almacenar los datos en memoria local
-  itemActual: any = null;
-  requerimientoActual: RequerimientoTecnico | null = null;
-
-  tecnicoForm: FormGroup;
-  requerimientoForm: FormGroup;
-
-  constructor(private fb: FormBuilder) {
-    this.tecnicoForm = this.fb.group({
-      idOrdenServicio: ['', [Validators.required, Validators.pattern('^[0-9]+$')]],
-      sintomas: ['', Validators.required], causaProbable: [''], observaciones: [''],
-      recomendaciones: [''], clasificacionMantenimiento: ['', Validators.required], alcance: ['']
-    });
-
-    this.requerimientoForm = this.fb.group({
-      ordenServicio: ['', [Validators.required, Validators.pattern('^[0-9]+$')]],
-      repuestoRequerido: ['', [Validators.required, Validators.pattern('^[0-9]+$')]],
-      prioridad: ['MEDIA', Validators.required],
-      cantidadSolicitada: ['', [Validators.required, Validators.min(1)]],
-      motivoEspecificaciones: ['', Validators.required]
-    });
-  }
-
+  private tecnico = inject(TecnicoService);
+  private fb = inject(FormBuilder);
+  private cd = inject(ChangeDetectorRef);
+  ordenes: OrdenServicioApi[] = [];
+  clientes: any[] = [];
+  equipos: any[] = [];
+  diagnosticos: Diagnostico[] = [];
+  mantenimientos: Mantenimiento[] = [];
+  requerimientos: Requerimiento[] = [];
+  materiales: Material[] = [];
+  historial: any[] = [];
+  seleccion: number | null = null;
+  vista = 'ordenes';
+  tab = 'diagnostico';
+  busqueda = '';
+  filtro = 0;
+  ocupado = false;
+  error = '';
+  mensaje = '';
+  historialCargando = false;
+  historialError = '';
+  stock: number | null = null;
+  stockSolicitud = 0;
+  cargados = new Set<string>();
+  erroresCarga: Record<string, string> = {};
+  estados = [
+    '',
+    'Recepcionada',
+    'En diagnóstico',
+    'En mantenimiento',
+    'Espera repuesto',
+    'En calidad',
+    'Lista entrega',
+    'Entregada',
+    'Cancelada',
+  ];
+  diagnosticoForm = this.fb.nonNullable.group({
+    sintomas: ['', Validators.required],
+    causaProbable: [''],
+    observaciones: [''],
+    recomendaciones: [''],
+    clasificacionMantenimiento: ['PREVENTIVO' as 'PREVENTIVO' | 'CORRECTIVO', Validators.required],
+    alcance: ['', Validators.maxLength(250)],
+  });
+  requerimientoForm = this.fb.nonNullable.group({
+    idMaterial: [0, Validators.min(1)],
+    cantidad: [1, Validators.min(0.01)],
+    prioridad: ['MEDIA', Validators.required],
+    justificacionTecnica: ['', Validators.required],
+  });
+  pruebaForm = this.fb.nonNullable.group({
+    resultado: ['APROBADA' as 'APROBADA' | 'FALLIDA', Validators.required],
+    observaciones: [''],
+  });
   ngOnInit(): void {
-    this.api.diagnosticos().subscribe({ next: rows => this.diagnosticosServidor = rows as any[], error: e => console.error('No se cargaron diagnósticos:', e) });
-    this.api.requerimientos().subscribe({ next: rows => this.requerimientosServidor = rows as any[], error: e => console.error('No se cargaron requerimientos:', e) });
-    this.api.ordenes().subscribe({ next: rows => this.ordenesServidor = rows as any[], error: e => console.error('No se cargaron ordenes:', e) });
-  }
+    this.cargar();
 
-  cambiarSubTab(tab: string) {
-    this.subTabActiva = tab;
-    this.vistaActual = 'listado';
+    this.requerimientoForm.controls.idMaterial.valueChanges.subscribe((id) => {
+      this.consultarStock(Number(id));
+    });
   }
+  private leer<T>(clave: string, fuente: Observable<T>, asignar: (v: T) => void) {
+    this.cargados.delete(clave);
+    delete this.erroresCarga[clave];
 
-  mostrarListado() {
-    this.vistaActual = 'listado';
-    this.modoEdicion = false;
-    this.tecnicoForm.reset();
+    fuente.subscribe({
+      next: (v) => {
+        console.log(`[${clave}] Datos recibidos:`, v);
+
+        asignar(v);
+        this.cargados.add(clave);
+        this.cd.markForCheck();
+      },
+
+      error: (e) => {
+        console.error(`[${clave}] Error:`, e);
+
+        this.erroresCarga[clave] = this.textoError(e);
+        this.cd.markForCheck();
+      },
+    });
+  }
+  cargar() {
+    this.leer('órdenes', this.api.ordenes(), (v) => (this.ordenes = v));
+    this.leer('clientes', this.api.clientes(), (v) => (this.clientes = v as any[]));
+    this.leer('equipos', this.api.equipos(), (v) => (this.equipos = v as any[]));
+    this.leer('diagnósticos', this.tecnico.listarDiagnosticos(), (v) => (this.diagnosticos = v));
+    this.leer(
+      'mantenimientos',
+      this.tecnico.listarMantenimientos(),
+      (v) => (this.mantenimientos = v),
+    );
+    this.leer(
+      'requerimientos',
+      this.tecnico.listarRequerimientos(),
+      (v) => (this.requerimientos = v),
+    );
+    this.leer('materiales', this.tecnico.listarMateriales(), (v) => {
+      console.log('Materiales recibidos:', v);
+      this.materiales = v;
+    });
+  }
+  get fallos() {
+    return Object.entries(this.erroresCarga);
+  }
+  nombreCliente(id: number) {
+    return (
+      this.clientes.find((c) => Number(c.idCliente) === Number(id))?.nombreRazonSocial ||
+      `Cliente #${id}`
+    );
+  }
+  nombreEquipo(id: number) {
+    const e = this.equipos.find((x) => Number(x.idEquipo) === Number(id));
+    return e ? [e.marca, e.modelo].filter(Boolean).join(' ') || `Equipo #${id}` : `Equipo #${id}`;
+  }
+  estado(id?: number) {
+    return this.estados[id ?? 0] || 'Desconocido';
+  }
+  contar(...estados: number[]) {
+    return this.ordenes.filter((o) => estados.includes(o.idEstadoOrden ?? 0)).length;
+  }
+  get filtradas() {
+    const q = this.busqueda.trim().toLowerCase();
+    return this.ordenes
+      .filter(
+        (o) =>
+          (!this.filtro || o.idEstadoOrden === this.filtro) &&
+          [
+            o.idOrdenServicio,
+            o.codigoSeguimiento,
+            this.nombreCliente(o.idCliente),
+            this.nombreEquipo(o.idEquipo),
+          ]
+            .join(' ')
+            .toLowerCase()
+            .includes(q),
+      )
+      .sort((a, b) => (b.idOrdenServicio ?? 0) - (a.idOrdenServicio ?? 0));
+  }
+  get reqFiltrados() {
+    const q = this.busqueda.trim().toLowerCase();
+    return this.requerimientos.filter((r) =>
+      [r.codigoRequerimiento, r.idOrdenServicio, r.estado, r.prioridad]
+        .join(' ')
+        .toLowerCase()
+        .includes(q),
+    );
+  }
+  get orden() {
+    return this.ordenes.find((o) => o.idOrdenServicio === this.seleccion);
+  }
+  get diagnostico() {
+    return this.diagnosticos
+      .filter((d) => d.idOrdenServicio === this.seleccion)
+      .sort((a, b) => b.idDiagnostico - a.idDiagnostico)[0];
+  }
+  get mantenimiento() {
+    return this.mantenimientos
+      .filter((m) => m.idOrdenServicio === this.seleccion)
+      .sort((a, b) => b.idMantenimiento - a.idMantenimiento)[0];
+  }
+  get solicitudes() {
+    return this.requerimientos.filter((r) => r.idOrdenServicio === this.seleccion);
+  }
+  get pendientes() {
+    return this.solicitudes.some((r) => !['ATENDIDO', 'CANCELADO'].includes(r.estado));
+  }
+  get puedeDiagnosticar() {
+    return (
+      this.cargados.has('diagnósticos') && this.orden?.idEstadoOrden === 1 && !this.diagnostico
+    );
+  }
+  get puedeSolicitar() {
+    return !!this.diagnostico && [2, 3, 4].includes(this.orden?.idEstadoOrden ?? 0);
+  }
+  get puedeIniciar() {
+    return (
+      this.cargados.has('mantenimientos') &&
+      this.cargados.has('requerimientos') &&
+      !!this.diagnostico &&
+      this.diagnostico.clasificacionMantenimiento === 'PREVENTIVO' &&
+      this.orden?.idEstadoOrden === 2 &&
+      !this.mantenimiento &&
+      !this.pendientes
+    );
+  }
+  get puedeProbar() {
+    return (
+      this.cargados.has('requerimientos') &&
+      this.orden?.idEstadoOrden === 3 &&
+      this.mantenimiento?.estado === 'EN_CURSO' &&
+      !this.pendientes
+    );
+  }
+  cambiarVista(v: string) {
+    this.vista = v;
+    this.busqueda = '';
+    this.filtro = 0;
+    this.error = '';
+    this.mensaje = '';
+  }
+  abrir(id: number) {
+    this.seleccion = id;
+    this.vista = 'detalle';
+    this.tab = 'diagnostico';
+    this.error = '';
+    this.mensaje = '';
+    this.diagnosticoForm.reset();
     this.requerimientoForm.reset();
+    this.pruebaForm.reset();
+    this.stock = null;
+    this.stockSolicitud++;
+    this.cargarHistorial();
   }
-
-  mostrarFormularioRequerimiento(orden?: any) {
-    this.vistaActual = 'formRequerimiento';
-    this.modoEdicion = false;
-    this.requerimientoForm.reset();
-    if (orden?.idOrdenServicio) this.requerimientoForm.patchValue({ ordenServicio: orden.idOrdenServicio });
+  cargarHistorial() {
+    const id = this.seleccion;
+    if (id === null) return;
+    this.historial = [];
+    this.historialCargando = true;
+    this.historialError = '';
+    this.api.historialOrden(id).subscribe({
+      next: (v) => {
+        if (this.seleccion === id) {
+          this.historial = v;
+          this.historialCargando = false;
+          this.cd.markForCheck();
+        }
+      },
+      error: (e) => {
+        if (this.seleccion === id) {
+          this.historialError = this.textoError(e);
+          this.historialCargando = false;
+          this.cd.markForCheck();
+        }
+      },
+    });
   }
-
-  mostrarFormularioTecnico(orden?: any) { this.vistaActual = 'formularioTecnico'; this.tecnicoForm.reset(); if (orden?.idOrdenServicio) this.tecnicoForm.patchValue({ idOrdenServicio: orden.idOrdenServicio }); }
-
-  guardarTecnico() {
-    if (this.tecnicoForm.invalid) { this.tecnicoForm.markAllAsTouched(); alert('Completa el ID de orden, los síntomas y la clasificación del mantenimiento.'); return; }
-    const v = this.tecnicoForm.getRawValue();
-    this.api.crearDiagnostico({ ...v, idOrdenServicio: Number(v.idOrdenServicio) })
-      .subscribe({ next: row => { this.itemActual = row; this.vistaActual = 'detalle'; this.modoEdicion = false; this.ngOnInit(); }, error: e => alert(e.error?.mensaje ?? 'No se pudo registrar el diagnóstico.') });
+  consultarStock(id: number) {
+    const ticket = ++this.stockSolicitud;
+    this.stock = null;
+    if (!id) return;
+    this.tecnico.consultarStock(id).subscribe({
+      next: (v) => {
+        if (ticket === this.stockSolicitud) {
+          this.stock = v.stockActual;
+          this.cd.markForCheck();
+        }
+      },
+      error: () => {
+        if (ticket === this.stockSolicitud) {
+          this.stock = null;
+          this.cd.markForCheck();
+        }
+      },
+    });
   }
-
-  guardarRequerimiento() {
-    if (this.requerimientoForm.invalid) {
-      this.requerimientoForm.markAllAsTouched();
-      alert('Completa orden, material, cantidad, prioridad y justificación técnica.');
+  private textoError(e: any) {
+    return (
+      e.error?.mensaje ||
+      e.error?.message ||
+      e.error?.detail ||
+      `No se pudo completar la consulta (${e.status ?? 'error'}).`
+    );
+  }
+  private ejecutar<T>(fuente: Observable<T>, mensaje: string) {
+    if (this.ocupado) return;
+    this.ocupado = true;
+    this.error = '';
+    this.mensaje = '';
+    fuente
+      .pipe(
+        finalize(() => {
+          this.ocupado = false;
+          this.cd.markForCheck();
+        }),
+      )
+      .subscribe({
+        next: () => {
+          this.mensaje = mensaje;
+          this.cargar();
+          this.cargarHistorial();
+        },
+        error: (e) => (this.error = this.textoError(e)),
+      });
+  }
+  guardarDiagnostico() {
+    if (!this.puedeDiagnosticar || this.seleccion === null) return;
+    if (this.diagnosticoForm.invalid || !this.diagnosticoForm.value.sintomas?.trim()) {
+      this.diagnosticoForm.markAllAsTouched();
+      this.error = 'Completa los síntomas y la clasificación.';
       return;
     }
-
-    const v = this.requerimientoForm.getRawValue();
-    const body = { idOrdenServicio: Number(v.ordenServicio), idMaterial: Number(v.repuestoRequerido), cantidad: Number(v.cantidadSolicitada), prioridad: v.prioridad, justificacionTecnica: v.motivoEspecificaciones };
-    this.api.crearRequerimiento(body).subscribe({ next: (row: any) => { this.requerimientoActual = { ...v, codigo: row.codigoRequerimiento, solicitadoEn: row.fechaSolicitud }; this.vistaActual = 'detalleRequerimiento'; this.modoEdicion = false; this.api.requerimientos().subscribe({ next: rows => this.requerimientosServidor = rows as any[] }); }, error: e => alert(e.error?.mensaje ?? 'No se pudo crear el requerimiento.') });
+    this.ejecutar(
+      this.tecnico.registrarDiagnostico({
+        idOrdenServicio: this.seleccion,
+        ...this.diagnosticoForm.getRawValue(),
+      }),
+      'Diagnóstico registrado.',
+    );
   }
-
-  private generarCodigoRequerimiento(): string {
-    const fecha = Date.now().toString(36).toUpperCase();
-    const sufijo = Math.random().toString(36).slice(2, 5).toUpperCase();
-    return `REQ-${fecha}-${sufijo}`;
-  }
-
-  private formatearFecha(fecha: Date): string {
-    const fechaFormato = fecha.toLocaleDateString('en-GB', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric'
-    });
-    const horaFormato = fecha.toLocaleTimeString('en-US', {
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12: true
-    }).replace(' AM', ' a. m.').replace(' PM', ' p. m.');
-
-    return `${fechaFormato}, ${horaFormato}`;
-  }
-
-  editarRequerimiento() {
-    this.vistaActual = 'formRequerimiento';
-    this.modoEdicion = true;
-    if (this.requerimientoActual) {
-      this.requerimientoForm.patchValue(this.requerimientoActual);
+  guardarRequerimiento() {
+    if (!this.puedeSolicitar || this.seleccion === null) return;
+    if (
+      this.requerimientoForm.invalid ||
+      !this.requerimientoForm.value.justificacionTecnica?.trim()
+    ) {
+      this.error = 'Completa material, cantidad y justificación.';
+      return;
     }
+    this.ejecutar(
+      this.tecnico.crearRequerimiento({
+        idOrdenServicio: this.seleccion,
+        ...this.requerimientoForm.getRawValue(),
+        idMaterial: Number(this.requerimientoForm.value.idMaterial),
+      }),
+      'Requerimiento registrado.',
+    );
   }
-
-  verDetalle(orden?: any) {
-    if (orden) this.itemActual = orden;
-    this.vistaActual = 'detalle';
+  iniciar() {
+    if (this.puedeIniciar && this.seleccion !== null)
+      this.ejecutar(this.tecnico.iniciarMantenimiento(this.seleccion), 'Mantenimiento iniciado.');
+  }
+  guardarPrueba() {
+    if (this.puedeProbar && this.mantenimiento && this.pruebaForm.valid) {
+      const v = this.pruebaForm.getRawValue();
+      this.ejecutar(
+        this.tecnico.registrarPrueba(
+          this.mantenimiento.idMantenimiento,
+          v.resultado,
+          v.observaciones,
+        ),
+        'Prueba registrada.',
+      );
+    }
   }
 }

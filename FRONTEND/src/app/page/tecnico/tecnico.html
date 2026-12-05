@@ -1,273 +1,284 @@
-    <header class="workspace-header">
-    <div class="workspace-brand">
-        <div class="brand-mark">E</div>
-        <div>
-            <div class="brand-name">Electromatic</div>
-            <div class="brand-caption">Sistema de órdenes de mantenimiento</div>
-        </div>
-    </div>
+<header class="workspace-header"><span class="brand-mark">E</span>
+    <div><strong>Electromatic</strong><small>Sistema de órdenes de mantenimiento</small></div>
 </header>
-
-<!-- Navegación Superior -->
-<nav class="dashboard-nav">
-    <button class="nav-tab" routerLink="/principal">Inicio</button>
-    <button class="nav-tab" routerLink="/cliente">Cliente</button>
-    <button class="nav-tab" routerLink="/recepcion">Recepción</button>
-    <button class="nav-tab active">Técnico</button>
-    <button class="nav-tab" routerLink="/administracion">Administración</button>
-    <button class="nav-tab" routerLink="/calidad">Calidad</button>
-    <button class="nav-tab" routerLink="/almacen">Almacén</button>
-</nav>
-
-<!-- Contenido Principal -->
+<nav class="dashboard-nav"><a routerLink="/principal">Inicio</a><a routerLink="/cliente">Clientes</a><a
+        routerLink="/recepcion">Recepción</a><a class="active" routerLink="/tecnico">Técnico</a><a
+        routerLink="/administracion">Administración</a><a routerLink="/calidad">Calidad</a><a
+        routerLink="/almacen">Almacén</a></nav>
 <main class="dashboard-main">
-    
-    <!-- Cabecera de Sección -->
     <div class="page-header">
-        <div>
-            <div class="page-breadcrumb">Mantenimiento preventivo y correctivo / Técnico</div>
-            <h1 class="page-title">Técnico</h1>
-            <p class="page-subtitle">Inspecciona, diagnostica y ejecuta el mantenimiento preventivo o correctivo.</p>
-        </div>
-        
-        <!-- BOTÓN DINÁMICO CONDICIONAL -->
-        @if (vistaActual === 'listado') {
-            <!-- Botón visible solo si Requerimientos está activo -->
-            @if (subTabActiva === 'requerimientos') {
-                <button class="primary-action" (click)="mostrarFormularioRequerimiento()" id="btnCrearRequerimiento">Crear requerimiento</button>
-            } @else {
-                <button class="primary-action" (click)="mostrarFormularioTecnico()" id="btnRegistrarDiagnostico">Registrar diagnóstico</button>
-            }
-        } @else {
-            <button class="btn-outline" (click)="mostrarListado()">Volver al listado</button>
-        }
+        <div><small>Mantenimiento preventivo y correctivo / Técnico</small>
+            <h1>Técnico</h1>
+            <p>Diagnostica, solicita repuestos y ejecuta el mantenimiento.</p>
+        </div><button [disabled]="ocupado"
+            (click)="vista==='detalle'?cambiarVista('ordenes'):cargar()">{{vista==='detalle'?'Volver al
+            listado':'Actualizar'}}</button>
     </div>
-
-    <!-- Barra de Progreso (5 Pasos de Técnico) -->
-    <div class="process-stepper">
-        <div class="process-step"><span class="step-num">01</span> Inspeccionar y diagnosticar</div>
-        <div class="process-step"><span class="step-num">02</span> Preventivo / correctivo</div>
-        <div class="process-step"><span class="step-num">03</span> Revisar repuestos</div>
-        <div class="process-step"><span class="step-num">04</span> Realizar trabajo</div>
-        <div class="process-step"><span class="step-num">05</span> Verificar funcionamiento</div>
-    </div>
-
-    <!-- Nota -->
-    <div class="prototype-note">
-        Prototipo local · Las áreas comparten órdenes, repuestos y documentos en este navegador. Sin envío real de mensajes, compras ni comprobantes fiscales.
-    </div>
-
-    <!-- Pestañas secundarias -->
-    <div class="sub-tabs-container d-flex gap-2">
-        <button [class.sub-tab-active]="subTabActiva === 'ordenes'" [class.sub-tab]="subTabActiva !== 'ordenes'" (click)="cambiarSubTab('ordenes')" id="btnOrdenes">Órdenes de servicio</button>
-        <button [class.sub-tab-active]="subTabActiva === 'requerimientos'" [class.sub-tab]="subTabActiva !== 'requerimientos'" (click)="cambiarSubTab('requerimientos')" id="btnRequerimientos">Requerimientos</button>
-    </div>
-
-    <!-- ========================================== -->
-    <!-- VISTA 1: LISTADO GENERAL                   -->
-    <!-- ========================================== -->
-    @if (vistaActual === 'listado') {
-        <div class="vista-listado fade-in">
-            <!-- Tarjetas de Resumen -->
-            <div class="stats-grid">
-                <div class="stat-card">
-                    <h3 class="stat-title">Total de órdenes de servicio</h3>
-                    <p class="stat-value" id="tecnicoTotalOrdenes">1</p>
-                </div>
-                <div class="stat-card">
-                    <h3 class="stat-title">En proceso</h3>
-                    <p class="stat-value" id="tecnicoEnProceso">1</p>
-                </div>
-                <div class="stat-card">
-                    <h3 class="stat-title">Completados</h3>
-                    <p class="stat-value" id="tecnicoCompletados">0</p>
-                </div>
-            </div>
-
-            <!-- Sección de Tabla Dinámica -->
-            <div class="data-section">
-                <div class="data-header">
-                    <h3>{{ subTabActiva === 'ordenes' ? 'Órdenes de servicio' : 'Requerimientos técnicos' }}</h3>
-                    <div class="data-filters">
-                        <input type="text" placeholder="Buscar código, equipo o seguimiento..." id="tecnicoBuscar" />
-                        <select>
-                            <option>Todos</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="data-table-wrapper">
-                    <table class="data-table">
-                        <thead>
-                            <tr>
-                                <th>CÓDIGO</th>
-                                <th>NOMBRE DEL CLIENTE</th>
-                                <th>EQUIPO</th>
-                                <th>ESTADO</th>
-                                <th>ACCIONES</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @for (orden of ordenesServidor; track orden.idOrdenServicio) {
-                            <tr>
-                                <td class="col-id">
-                                    <div class="id-main">OS-{{ orden.idOrdenServicio }}</div>
-                                    <div class="id-sub">{{ orden.codigoSeguimiento }}</div>
-                                </td>
-                                <td>Cliente #{{ orden.idCliente }}</td>
-                                <td>Equipo #{{ orden.idEquipo }}</td>
-                                <td>Estado #{{ orden.idEstadoOrden }}</td>
-                                <td>
-                                    <button class="btn-outline" (click)="verDetalle(orden)">Ver y gestionar</button>
-                                </td>
-                            </tr>
-                            } @empty {
-                              <tr><td colspan="5">No hay órdenes registradas.</td></tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
-
-                <div class="data-footer">
-                    1 de 1 registros · Información compartida localmente
-                </div>
-            </div>
+    @for (f of fallos; track f[0]) {<p class="error">Error al cargar {{f[0]}}: {{f[1]}}</p>}
+    @if(error){<p class="error">{{error}}</p>} @if(mensaje){<p class="success">{{mensaje}}</p>}
+    @if(vista!=='detalle'){
+    <div class="stats">@for(s of [{n:'Pendientes de diagnóstico',v:contar(1)},{n:'En diagnóstico',v:contar(2)},{n:'En
+        mantenimiento',v:contar(3)},{n:'Espera repuestos',v:contar(4)},{n:'Etapa técnica
+        superada',v:contar(5,6,7)}];track s.n){<article><small>{{s.n}}</small>
+            <h2>{{s.v}}</h2>
+        </article>}</div>
+    <div class="tabs"><button [class.active]="vista==='ordenes'" (click)="cambiarVista('ordenes')">Órdenes de
+            servicio</button><button [class.active]="vista==='requerimientos'"
+            (click)="cambiarVista('requerimientos')">Requerimientos</button></div>
+    <section class="panel">
+        <h2>{{vista==='ordenes'?'Órdenes de servicio':'Requerimientos técnicos'}}</h2>
+        <div class="filters"><input placeholder="Buscar código, cliente o equipo..." [value]="busqueda"
+                (input)="busqueda=$any($event.target).value">@if(vista==='ordenes'){<select [value]="filtro"
+                (change)="filtro=+$any($event.target).value">
+                <option value="0">Todos los estados</option>@for(e of estados;track $index){@if($index>0){<option
+                    [value]="$index">{{e}}</option>}}
+            </select>}</div>
+        <div class="table-wrap">@if(vista==='ordenes'){<table>
+                <thead>
+                    <tr>
+                        <th>Orden</th>
+                        <th>Cliente</th>
+                        <th>Equipo</th>
+                        <th>Seguimiento</th>
+                        <th>Estado</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>@for(o of filtradas;track o.idOrdenServicio){<tr>
+                        <td>#{{o.idOrdenServicio}}</td>
+                        <td>{{nombreCliente(o.idCliente)}}</td>
+                        <td>{{nombreEquipo(o.idEquipo)}}</td>
+                        <td class="code">{{o.codigoSeguimiento}}</td>
+                        <td><span class="status" [attr.data-estado]="o.idEstadoOrden">{{estado(o.idEstadoOrden)}}</span>
+                        </td>
+                        <td><button (click)="abrir(o.idOrdenServicio!)">Ver y gestionar</button></td>
+                    </tr>}@empty{<tr>
+                        <td colspan="6">{{cargados.has('órdenes')?'No hay resultados.':'Órdenes no disponibles
+                            todavía.'}}</td>
+                    </tr>}</tbody>
+            </table>}@else{<table>
+                <thead>
+                    <tr>
+                        <th>Código</th>
+                        <th>Orden</th>
+                        <th>Fecha</th>
+                        <th>Prioridad</th>
+                        <th>Estado</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>@for(r of reqFiltrados;track r.idRequerimiento){<tr>
+                        <td class="code">{{r.codigoRequerimiento}}</td>
+                        <td>#{{r.idOrdenServicio}}</td>
+                        <td>{{r.fechaSolicitud | date:'dd/MM/yyyy HH:mm'}}</td>
+                        <td>{{r.prioridad}}</td>
+                        <td>{{r.estado}}</td>
+                        <td><button (click)="abrir(r.idOrdenServicio);tab='repuestos'">Ver orden</button></td>
+                    </tr>}@empty{<tr>
+                        <td colspan="6">No hay requerimientos disponibles.</td>
+                    </tr>}</tbody>
+            </table>}</div>
+    </section>
+    }@else if(orden;as o){
+    <section class="panel">
+        <div class="page-header">
+            <div><small>Orden de servicio</small>
+                <h2>#{{o.idOrdenServicio}} · {{nombreEquipo(o.idEquipo)}}</h2>
+                <p class="code">{{o.codigoSeguimiento}}</p>
+            </div><span class="status" [attr.data-estado]="o.idEstadoOrden">{{estado(o.idEstadoOrden)}}</span>
         </div>
-    }
-
-    <!-- ========================================== -->
-    <!-- VISTA 2: FORMULARIO DIAGNÓSTICO (Original) -->
-    <!-- ========================================== -->
-    @else if (vistaActual === 'formularioTecnico') {
-        <div class="vista-formulario fade-in data-section p-4">
-            <h3 class="mb-3 text-white fw-bold">Registrar diagnóstico técnico</h3>
-            <p class="text-subtitle-light mb-4">Detalla el estado del equipo y las acciones a realizar.</p>
-            <form class="mt-2" [formGroup]="tecnicoForm">
-                <div class="row g-3">
-                    <div class="col-md-6"><label class="custom-label">ID de orden *</label><input type="number" min="1" class="form-control dark-input" formControlName="idOrdenServicio"></div>
-                    <div class="col-md-12"><label class="custom-label">Síntomas *</label><textarea class="form-control dark-input" formControlName="sintomas" required></textarea></div>
-                    <div class="col-md-6"><label class="custom-label">Causa probable</label><textarea class="form-control dark-input" formControlName="causaProbable"></textarea></div>
-                    <div class="col-md-6"><label class="custom-label">Clasificación *</label><select class="form-control dark-input" formControlName="clasificacionMantenimiento"><option value="">Seleccionar...</option><option value="PREVENTIVO">Preventivo</option><option value="CORRECTIVO">Correctivo</option></select></div>
-                    <div class="col-md-6"><label class="custom-label">Recomendaciones</label><textarea class="form-control dark-input" formControlName="recomendaciones"></textarea></div>
-                    <div class="col-md-6"><label class="custom-label">Alcance</label><input class="form-control dark-input" formControlName="alcance"></div>
-                    <div class="col-md-12"><label class="custom-label">Observaciones</label><textarea class="form-control dark-input" formControlName="observaciones"></textarea></div>
-                </div>
-                <div class="d-flex justify-content-end gap-3 mt-4 pt-3 border-top border-dark-custom">
-                    <button type="button" class="btn-outline" (click)="mostrarListado()" id="tecnicoBtnCancelar">Cancelar</button>
-                    <button type="button" class="primary-action" (click)="guardarTecnico()" id="tecnicoBtnGuardarDiagnostico">Guardar diagnóstico</button>
-                </div>
-            </form>
-        </div>
-    }
-
-    <!-- ========================================== -->
-    <!-- VISTA 3: FORMULARIO CREAR REQUERIMIENTO    -->
-    <!-- ========================================== -->
-    @else if (vistaActual === 'formRequerimiento') {
-        <div class="vista-formulario fade-in data-section p-4">
-            <h3 class="mb-3 text-white fw-bold">{{ modoEdicion ? 'Editar requerimiento' : 'Crear requerimiento' }}</h3>
-            <p class="text-subtitle-light mb-4">Los campos con * son obligatorios. Los cambios de etapa se realizan desde el detalle.</p>
-            
-            <form class="mt-2" [formGroup]="requerimientoForm" (ngSubmit)="guardarRequerimiento()">
-                
-                <!-- Fila 1 -->
-                <div class="row g-3 mb-3">
-                    <div class="col-md-4">
-                        <label class="custom-label">Orden de servicio *</label>
-                        <input type="number" min="1" class="form-control dark-input" formControlName="ordenServicio" required id="tecnicoSelectOrdenServicio" placeholder="ID numérico de orden">
-                    </div>
-                    <div class="col-md-4">
-                        <label class="custom-label">Repuesto requerido *</label>
-                        <input id="tecnicoInputRepuesto" type="number" min="1" class="form-control dark-input" formControlName="repuestoRequerido" placeholder="ID numérico del material" required>
-                    </div>
-                    <div class="col-md-4">
-                        <label class="custom-label">Cantidad solicitada *</label>
-                        <input id="tecnicoInputCantidad" type="number" class="form-control dark-input" formControlName="cantidadSolicitada" min="1" placeholder="Ej. 1" required>
-                    </div>
-                </div>
-
-                <div class="row g-3 mb-3">
-                    <div class="col-md-6"><label class="custom-label">Prioridad *</label><select class="form-control dark-input" formControlName="prioridad"><option value="BAJA">Baja</option><option value="MEDIA">Media</option><option value="ALTA">Alta</option><option value="URGENTE">Urgente</option></select></div>
-                </div>
-
-                <!-- Fila 2 -->
-                <div class="row g-3 mb-4">
-                    <div class="col-md-12">
-                        <label class="custom-label">Motivo / especificaciones *</label>
-                        <textarea id="tecnicoTextareaMotivo" class="form-control dark-input" rows="4" formControlName="motivoEspecificaciones" placeholder="Detalle la necesidad del repuesto..." required></textarea>
-                    </div>
-                </div>
-
-                <!-- ACCIONES -->
-                <div class="d-flex justify-content-end gap-3 mt-4 pt-3 border-top border-dark-custom">
-                    <button type="button" class="btn-outline" (click)="mostrarListado()" id="tecnicoBtnCancelar">Cancelar</button>
-                    <button type="submit" class="primary-action" id="tecnicoBtnGuardarRequerimiento">Guardar requerimiento</button>
-                </div>
-            </form>
-        </div>
-    }
-
-    <!-- ========================================== -->
-    <!-- VISTA 4: DETALLE TÉCNICO (Simplificado)    -->
-    <!-- ========================================== -->
-    @else if (vistaActual === 'detalleRequerimiento' && requerimientoActual) {
-        <section class="requerimiento-detalle fade-in mt-3">
-            <div class="requirement-created-alert">Registro creado.</div>
-
-            <article class="requirement-detail-card">
-                <div class="requirement-detail-header">
-                    <div>
-                        <div class="requirement-code">{{ requerimientoActual.codigo }}</div>
-                        <h2 class="requirement-name">{{ requerimientoActual.repuestoRequerido }}</h2>
-                        <div class="requirement-date">Solicitado · {{ requerimientoActual.solicitadoEn }}</div>
-                    </div>
-                    <div class="requirement-detail-actions">
-                        <button type="button" class="btn-action-dark" (click)="mostrarListado()">Volver al listado</button>
-                    </div>
-                </div>
-
-                <div class="requirement-detail-grid">
-                    <div>
-                        <div class="detail-label">Orden de servicio</div>
-                        <div class="requirement-detail-value" >{{ requerimientoActual.ordenServicio }}</div>
-                    </div>
-                    <div>
-                        <div class="detail-label">Repuesto requerido</div>
-                        <div class="requirement-detail-value">{{ requerimientoActual.repuestoRequerido }}</div>
-                    </div>
-                    <div>
-                        <div class="detail-label">Cantidad solicitada</div>
-                        <div class="requirement-detail-value">{{ requerimientoActual.cantidadSolicitada }}</div>
-                    </div>
-                    <div>
-                        <div class="detail-label">Motivo / especificaciones</div>
-                        <div class="requirement-detail-value">{{ requerimientoActual.motivoEspecificaciones }}</div>
-                    </div>
-                </div>
+        <div class="detail-grid">
+            <article><small>Cliente</small><strong>{{nombreCliente(o.idCliente)}}</strong></article>
+            <article><small>Equipo</small><strong>{{nombreEquipo(o.idEquipo)}}</strong></article>
+            <article><small>Fecha de recepción</small><strong>{{o.fechaRecepcion | date:'dd/MM/yyyy HH:mm'}}</strong>
             </article>
-
-            <section class="requirement-history">
-                <h3>Historial del proceso</h3>
-                <div class="requirement-history-date">{{ requerimientoActual.solicitadoEn }}</div>
-                <div class="requirement-history-entry">Técnico: Registro creado</div>
-            </section>
-        </section>
-    }
-
-    @else if (vistaActual === 'detalle') {
-        <div class="vista-detalle fade-in mt-3">
-            <div class="alert-custom-success mb-3 d-flex align-items-center">
-                Acción completada correctamente.
-            </div>
-            <div class="p-4 bg-surface border border-dark-custom rounded-3 w-100 d-block">
-                <h2 class="text-white">Orden #{{ itemActual?.idOrdenServicio }}</h2>
-                <p class="text-white">Seguimiento: {{ itemActual?.codigoSeguimiento }} · Estado #{{ itemActual?.idEstadoOrden }}</p>
-                <div class="d-flex gap-2">
-                  <button type="button" class="primary-action" (click)="mostrarFormularioTecnico(itemActual)">Registrar diagnóstico</button>
-                  <button type="button" class="btn-outline" (click)="mostrarFormularioRequerimiento(itemActual)">Crear requerimiento</button>
-                  <button type="button" class="btn-outline" (click)="mostrarListado()">Volver</button>
-                </div>
-            </div>
         </div>
+    </section>
+    <div class="tabs">@for(t of
+        [{id:'diagnostico',n:'Diagnóstico'},{id:'repuestos',n:'Repuestos'},{id:'ejecucion',n:'Ejecución'},{id:'pruebas',n:'Pruebas'},{id:'historial',n:'Historial'}];track
+        t.id){<button [class.active]="tab===t.id" (click)="tab=t.id">{{t.n}}</button>}</div>
+    <section class="panel">
+        @switch(tab){
+        @case('diagnostico'){<h2>Diagnóstico técnico</h2>@if(diagnostico;as d){<div class="detail-grid">
+            <article><small>Clasificación</small><strong>{{d.clasificacionMantenimiento}}</strong></article>
+            <article><small>Técnico registrado</small><strong>Usuario #{{d.idUsuarioTecnico}}</strong></article>
+            <article><small>Fecha</small><strong>{{d.fechaRegistro | date:'dd/MM/yyyy HH:mm'}}</strong></article>
+        </div>
+        <dl>
+            <dt>Síntomas</dt>
+            <dd>{{d.sintomas}}</dd>
+            <dt>Causa probable</dt>
+            <dd>{{d.causaProbable || 'Sin detalle'}}</dd>
+            <dt>Alcance</dt>
+            <dd>{{d.alcance || 'Sin detalle'}}</dd>
+            <dt>Recomendaciones</dt>
+            <dd>{{d.recomendaciones || 'Sin detalle'}}</dd>
+            <dt>Observaciones</dt>
+            <dd>{{d.observaciones || 'Sin detalle'}}</dd>
+        </dl>}@else if(puedeDiagnosticar){<form [formGroup]="diagnosticoForm" (ngSubmit)="guardarDiagnostico()">
+            <label>Síntomas *<textarea formControlName="sintomas" rows="4"></textarea></label>
+            <div class="form-grid"><label>Causa probable<textarea
+                        formControlName="causaProbable"></textarea></label><label>Clasificación *<select
+                        formControlName="clasificacionMantenimiento">
+                        <option value="PREVENTIVO">Preventivo</option>
+                        <option value="CORRECTIVO">Correctivo</option>
+                    </select></label><label>Recomendaciones<textarea
+                        formControlName="recomendaciones"></textarea></label><label>Alcance<input
+                        formControlName="alcance" maxlength="250"></label></div><label>Observaciones<textarea
+                    formControlName="observaciones"></textarea></label>
+            <div class="actions"><button class="primary" [disabled]="ocupado">Guardar diagnóstico</button></div>
+        </form>}@else{<p>No hay diagnóstico disponible para registrar en esta etapa.</p>}}
+        @case('repuestos'){<h2>Requerimientos de la orden</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Código</th>
+                        <th>Prioridad</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+                <tbody>@for(r of solicitudes;track r.idRequerimiento){<tr>
+                        <td>{{r.codigoRequerimiento}}</td>
+                        <td>{{r.prioridad}}</td>
+                        <td>{{r.estado}}</td>
+                    </tr>}@empty{<tr>
+                        <td colspan="3">Sin requerimientos disponibles.</td>
+                    </tr>}</tbody>
+            </table>
+        </div>@if(puedeSolicitar){<h3>Solicitar material</h3>
+        <form [formGroup]="requerimientoForm" (ngSubmit)="guardarRequerimiento()">
+            <label>
+                Material *
+
+                <select formControlName="idMaterial">
+
+                    <option [ngValue]="0">
+                        Seleccionar material
+                    </option>
+
+                    @for (m of materiales; track m.idMaterial) {
+
+                    <option [ngValue]="m.idMaterial">
+                        {{ m.codigo }} — {{ m.nombre }}
+                        ({{ m.unidadMedida }})
+                    </option>
+
+                    }
+
+                </select>
+            </label>
+
+            @if (erroresCarga['materiales']) {
+
+            <p class="error">
+                Error al cargar materiales:
+                {{ erroresCarga['materiales'] }}
+            </p>
+
+            <button type="button" (click)="cargar()">
+                Reintentar
+            </button>
+
+            } @else if (!cargados.has('materiales')) {
+
+            <p>Consultando catálogo de materiales...</p>
+
+            } @else if (materiales.length === 0) {
+
+            <p class="error">
+                No existen materiales registrados en el catálogo.
+            </p>
+
+            } @else {
+
+            <p>
+                Materiales disponibles en catálogo:
+                {{ materiales.length }}
+            </p>
+
+            }
+            <p>Stock disponible: {{stock===null?'No consultado o no disponible':stock}}</p>
+            <div class="form-grid"><label>Cantidad *<input type="number" min="0.01" step="0.01"
+                        formControlName="cantidad"></label><label>Prioridad *<select formControlName="prioridad">
+                        <option>BAJA</option>
+                        <option>MEDIA</option>
+                        <option>ALTA</option>
+                        <option>URGENTE</option>
+                    </select></label></div><label>Justificación técnica *<textarea
+                    formControlName="justificacionTecnica"></textarea></label>
+            <div class="actions"><button class="primary" [disabled]="ocupado">Enviar requerimiento</button></div>
+        </form>}}
+        @case('ejecucion'){<h2>Ejecución del mantenimiento</h2>@if(mantenimiento;as m){<p>Mantenimiento
+            #{{m.idMantenimiento}} · {{m.estado}}</p>
+        <p>Inicio: {{m.fechaInicio | date:'dd/MM/yyyy HH:mm'}}</p>
+        <p>Técnico: Usuario #{{m.idUsuarioTecnico}}</p>}@else if(puedeIniciar){<p>Diagnóstico registrado. No hay
+            requerimientos pendientes conocidos.</p><button class="primary" [disabled]="ocupado"
+            (click)="iniciar()">Iniciar mantenimiento</button>}@else{<p>El inicio no está habilitado. Verifica el
+            diagnóstico, estado, repuestos y aprobación del presupuesto cuando corresponda.</p>}<small>El registro de
+            actividades requiere un endpoint adicional.</small>}
+        @case('pruebas'){<h2>Prueba funcional inicial</h2>@if(puedeProbar){<form [formGroup]="pruebaForm"
+            (ngSubmit)="guardarPrueba()"><label>Resultado<select formControlName="resultado">
+                    <option value="APROBADA">Aprobada</option>
+                    <option value="FALLIDA">Fallida</option>
+                </select></label><label>Observaciones<textarea formControlName="observaciones"
+                    rows="4"></textarea></label>
+            <p>Una prueba aprobada envía la orden a Calidad según la API actual.</p>
+            <div class="actions"><button class="primary" [disabled]="ocupado">Registrar prueba</button></div>
+        </form>}@else{<p>La prueba requiere un mantenimiento en curso y ningún requerimiento pendiente.</p>}}
+        @case ('historial') {
+
+        <h2>Historial de la orden</h2>
+
+        @if (historialCargando) {
+
+        <p>Consultando historial...</p>
+
+        } @else if (historialError) {
+
+        <p class="error">{{ historialError }}</p>
+
+        <button type="button" (click)="cargarHistorial()">
+            Reintentar
+        </button>
+
+        } @else {
+
+        @for (h of historial; track h.idHistorial) {
+
+        <article class="event">
+            <small>
+                {{ h.fechaHora | date:'dd/MM/yyyy HH:mm' }}
+                · Usuario #{{ h.idUsuario }}
+            </small>
+
+            <strong>{{ h.accion }}</strong>
+
+            <p>{{ h.detalle }}</p>
+        </article>
+
+        } @empty {
+
+        <p>No hay eventos registrados.</p>
+
+        }
+
+        }
+
+        }
+
+        }
+
+    </section>
+
+    } @else {
+
+    <p>Orden no disponible.</p>
+
+    <button type="button" (click)="cambiarVista('ordenes')">
+        Volver
+    </button>
+
     }
+
 </main>

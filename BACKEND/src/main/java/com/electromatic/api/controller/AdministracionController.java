@@ -50,6 +50,11 @@ public class AdministracionController {
         return service.cotizar(c);
     }
 
+    @GetMapping("/cotizaciones")
+    public List<Cotizacion> cotizaciones() {
+        return service.cotizaciones();
+    }
+
     @PatchMapping("/cotizaciones/{id}/aceptar")
     public Cotizacion aceptar(@PathVariable Long id) {
         return service.aceptarCotizacion(id);

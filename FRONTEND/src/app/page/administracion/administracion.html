@@ -57,7 +57,7 @@
 
     <!-- Nota -->
     <div class="prototype-note">
-        Prototipo local · Las áreas comparten órdenes, repuestos y documentos en este navegador. Sin envío real de mensajes, compras ni comprobantes fiscales.
+        Flujo integrado · Las solicitudes, compras, comprobantes, garantías y entregas se consultan desde el servidor.
     </div>
 
     <!-- Pestañas secundarias -->
@@ -80,17 +80,18 @@
                     <h3 class="stat-title">
                         {{ subTabActiva === 'compras' ? 'Total de compras y adquisiciones' : 
                            (subTabActiva === 'requerimientos' ? 'Total de requerimientos' : 
-                           (subTabActiva === 'comprobantes' ? 'Total de comprobantes' : 'Total de garantías')) }}
+                           (subTabActiva === 'comprobantes' ? 'Total de comprobantes' :
+                           (subTabActiva === 'garantias' ? 'Total de garantías' : 'Total de entregas'))) }}
                     </h3>
-                    <p class="stat-value" id="total-items">0</p>
+                    <p class="stat-value" id="total-items">{{ registrosActuales.length }}</p>
                 </div>
                 <div class="stat-card">
                     <h3 class="stat-title">En proceso</h3>
-                    <p class="stat-value" id="en-proceso">0</p>
+                    <p class="stat-value" id="en-proceso">{{ enProceso }}</p>
                 </div>
                 <div class="stat-card">
                     <h3 class="stat-title">Completados</h3>
-                    <p class="stat-value" id="completados">0</p>
+                    <p class="stat-value" id="completados">{{ completados }}</p>
                 </div>
             </div>
 
@@ -99,7 +100,8 @@
                 <div class="data-header">
                     <h3>{{ subTabActiva === 'compras' ? 'Compras y adquisiciones' : 
                              (subTabActiva === 'requerimientos' ? 'Requerimientos' : 
-                             (subTabActiva === 'comprobantes' ? 'Comprobantes' : 'Garantías')) }}</h3>
+                             (subTabActiva === 'comprobantes' ? 'Comprobantes' :
+                             (subTabActiva === 'garantias' ? 'Garantías' : 'Entregas'))) }}</h3>
                     <div class="data-filters">
                         <input type="text" placeholder="Buscar código, equipo o seguimiento..." id="administracionBuscar">
                         <select>
@@ -143,19 +145,42 @@
                                     <th>ESTADO</th>
                                     <th>ACCIONES</th>
                                 </tr>
+                            } @else {
+                                <tr>
+                                    <th>CÓDIGO</th><th>ORDEN DE SERVICIO</th><th>PERSONA QUE RECIBE</th><th>ESTADO</th><th>ACCIONES</th>
+                                </tr>
                             }
                         </thead>
-                        <tbody></tbody>
+                        <tbody>
+                            @for (item of registrosActuales; track $index) {
+                                <tr>
+                                    @if (subTabActiva === 'compras') {
+                                        <td>OC-{{ item.idOrdenCompra }}</td><td>Proveedor #{{ item.idProveedor }}</td><td>Solicitud #{{ item.idSolicitudCompra }}</td><td>{{ item.estado }}</td>
+                                    } @else if (subTabActiva === 'requerimientos') {
+                                        <td>{{ item.codigoRequerimiento }}</td><td>OS #{{ item.idOrdenServicio }}</td><td>Requerimiento #{{ item.idRequerimiento }}</td><td>{{ item.estado }}</td>
+                                    } @else if (subTabActiva === 'comprobantes') {
+                                        <td>COMP-{{ item.idComprobante }}</td><td>OS #{{ item.idOrdenServicio }}</td><td>{{ item.identificador }}</td><td>EMITIDO</td>
+                                    } @else if (subTabActiva === 'garantias') {
+                                        <td>GAR-{{ item.idGarantia }}</td><td>OS #{{ item.idOrdenServicio }}</td><td>{{ item.fechaFin }}</td><td>{{ item.estado }}</td>
+                                    } @else {
+                                        <td>ENT-{{ item.idEntrega }}</td><td>OS #{{ item.idOrdenServicio }}</td><td>{{ item.personaRecibe }}</td><td>ENTREGADA</td>
+                                    }
+                                    <td><button class="btn-outline" type="button" (click)="itemActual = item; verDetalle()">Ver detalle</button></td>
+                                </tr>
+                            } @empty {
+                                <tr><td colspan="5">No hay registros en esta etapa.</td></tr>
+                            }
+                        </tbody>
                     </table>
                 </div>
 
-                <div class="text-center py-5">
+                @if (!registrosActuales.length) { <div class="text-center py-5">
                     <div class="text-white fw-bold mb-1" style="font-size: 1.1rem;">Todo listo para comenzar</div>
                     <div class="text-subtitle-light" style="font-size: 0.85rem;">Registra la información para iniciar el proceso de esta área.</div>
-                </div>
+                </div> }
 
                 <div class="data-footer">
-                    0 de 0 registros · Información compartida localmente
+                    {{ registrosActuales.length }} registros · Datos consultados desde la base de datos
                 </div>
             </div>
         </div>
